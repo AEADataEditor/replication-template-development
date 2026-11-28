@@ -42,6 +42,7 @@ else
     exit 0
 fi
 
+. ./tools/normalize_jiraticket.sh
 _jira="${jiraticket:-}"
 echo "70_publish_comment: jiraticket from environment: '${_jira}'"
 
@@ -68,6 +69,9 @@ if [ -z "$_jira" ]; then
         echo "70_publish_comment: no openICPSR directory found"
     fi
 fi
+
+# A bare number would be read by Jira as an internal issue ID (#177).
+_jira=$(normalize_jiraticket "$_jira")
 
 if [ -z "$_jira" ]; then
     echo "70_publish_comment: no Jira ticket found, skipping comment"

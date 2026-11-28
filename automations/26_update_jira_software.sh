@@ -46,6 +46,7 @@ if [ ! -f "$_metadata" ]; then
     exit 0
 fi
 
+. ./tools/normalize_jiraticket.sh
 _jira="${jiraticket:-}"
 echo "26_update_jira_software: jiraticket from environment: '${_jira}'" >&2
 
@@ -70,6 +71,9 @@ if [ -z "$_jira" ]; then
         echo "26_update_jira_software: no openICPSR directory found" >&2
     fi
 fi
+
+# A bare number would be read by Jira as an internal issue ID (#177).
+_jira=$(normalize_jiraticket "$_jira")
 
 if [ -z "$_jira" ]; then
     echo "26_update_jira_software: no Jira ticket found, skipping" >&2

@@ -21,6 +21,7 @@
 # later sources apply.
 
 . ./tools/parse_yaml.sh
+. ./tools/normalize_jiraticket.sh
 _rjt_env_ticket="${jiraticket:-}"
 _rjt_env_icpsr="${openICPSRID:-}"
 if [ -f config.yml ]; then
@@ -48,6 +49,8 @@ else
         _rjt_source="the repository name"
     fi
 fi
+# A bare number would be read by Jira as an internal issue ID (#177).
+jiraticket=$(normalize_jiraticket "$jiraticket")
 export jiraticket
 
 echo "Jira ticket: ${jiraticket:-(none)}${jiraticket:+ (from $_rjt_source)}"
