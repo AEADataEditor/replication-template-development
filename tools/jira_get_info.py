@@ -77,7 +77,7 @@ import re
 import subprocess
 import sys
 
-from jira_auth import JiraAuthError, connect
+from jira_auth import JiraAuthError, check_issue_key, connect, normalize_issue_key
 from jira_add_comment import resolve_issue_key as resolve_configured_key
 
 
@@ -344,16 +344,17 @@ def resolve_latest_case(issue_key):
     """
     Resolve the issue key of the latest case of the repository.
 
-    An explicit key is returned as is. 'auto' resolves from $jiraticket, then
+    An explicit key is normalized to a full key (a bare number would be read by
+    Jira as an internal issue ID). 'auto' resolves from $jiraticket, then
     from config.yml, then from the repository number (aearep-NNNN -> AEAREP-NNNN).
     Returns '' when nothing can be resolved.
     """
     if issue_key.strip().lower() != 'auto':
-        return issue_key.strip()
+        return normalize_issue_key(issue_key)
 
     key = resolve_configured_key('auto')
     if key:
-        return key
+        return normalize_issue_key(key)
 
     match = re.match(r'^aearep-(\d+)', repository_name(), re.IGNORECASE)
     if match:
@@ -372,7 +373,7 @@ def get_info_from_jira(issue_key, keyword='doi'):
     Returns:
         Requested information if found, empty string otherwise
     """
-    issue_key = resolve_latest_case(issue_key).upper()
+    issue_key = resolve_latest_case(issue_key)
     if not issue_key:
         return ""
 
@@ -383,7 +384,7 @@ def get_info_from_jira(issue_key, keyword='doi'):
 
     try:
         # Get issue
-        issue = jira.issue(issue_key)
+        issue = check_issue_key(jira.issue(issue_key), issue_key)
 
         # Build field map
         field_map = build_field_map(jira)

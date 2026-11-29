@@ -86,7 +86,7 @@ try:
 except Exception:  # pragma: no cover - depends on the local install
     _JIRA_LIB = False
 
-from jira_auth import GATEWAY_URL, JiraAuthError, verify_auth
+from jira_auth import GATEWAY_URL, JiraAuthError, normalize_issue_key, verify_auth
 
 # Sub-task issue type used for Part B work; matched case-insensitively on the
 # issue type *name*, which in AEAREP is
@@ -361,13 +361,13 @@ def resolve_issue_key(issue_key):
     nearest config.yml. Returns '' when nothing can be resolved.
     """
     if issue_key and issue_key.strip().lower() != 'auto':
-        return issue_key.strip()
+        return normalize_issue_key(issue_key)
 
     candidate = (os.environ.get('jiraticket') or os.environ.get('JIRATICKET') or '').strip()
     if candidate:
-        return candidate
+        return normalize_issue_key(candidate)
 
-    return ticket_from_config(find_config_yml())
+    return normalize_issue_key(ticket_from_config(find_config_yml()))
 
 
 def _is_part_b(issuetype, summary):
@@ -506,7 +506,6 @@ def add_comment(issue_key, comment, partb=False, extra_files=None, dry_run=False
         print("Warning: no Jira ticket given or resolvable, skipping comment", file=sys.stderr)
         return ""
 
-    issue_key = issue_key.upper()
     if not ISSUE_KEY_RE.match(issue_key):
         print("Warning: '{0}' is not a Jira issue key, skipping comment".format(issue_key),
               file=sys.stderr)

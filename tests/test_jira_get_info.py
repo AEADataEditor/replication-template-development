@@ -78,6 +78,7 @@ class TestKeywordRouting(unittest.TestCase):
     def test_boxfolderid_keyword_is_routed(self):
         field_map = TestGetBoxFolderId.FIELD_MAP
         issue = MagicMock()
+        issue.key = "AEAREP-1"
         setattr(issue.fields, "customfield_99999", "654321")
 
         jira = MagicMock()
@@ -115,9 +116,40 @@ class TestGetMcstatus(unittest.TestCase):
         self.assertEqual(jgi.get_mcstatus(self._issue("RR"), {}), "")
 
 
+class TestBareNumberReachesJiraAsFullKey(unittest.TestCase):
+    def _jira(self, returned_key):
+        issue = MagicMock()
+        issue.key = returned_key
+        setattr(issue.fields, "customfield_99999", "654321")
+        jira = MagicMock()
+        jira.issue.return_value = issue
+        jira.fields.return_value = [{"name": "Restricted data Box Folder ID", "id": "customfield_99999"}]
+        return jira
+
+    def test_bare_number_is_requested_as_full_key(self):
+        jira = self._jira("AEAREP-10338")
+        with unittest.mock.patch.object(jgi, "get_jira_client", return_value=jira):
+            result = jgi.get_info_from_jira("10338", "boxfolderid")
+        jira.issue.assert_called_once_with("AEAREP-10338")
+        self.assertEqual(result, "654321")
+
+    def test_a_different_issue_returned_is_refused(self):
+        jira = self._jira("AEAREP-292")
+        with unittest.mock.patch.object(jgi, "get_jira_client", return_value=jira):
+            self.assertEqual(jgi.get_info_from_jira("AEAREP-10338", "boxfolderid"), "")
+
+
 class TestResolveLatestCase(unittest.TestCase):
-    def test_explicit_key_is_kept(self):
-        self.assertEqual(jgi.resolve_latest_case("aearep-12"), "aearep-12")
+    def test_explicit_key_is_uppercased(self):
+        self.assertEqual(jgi.resolve_latest_case("aearep-12"), "AEAREP-12")
+
+    # Jira reads a bare number as its internal issue ID (#177)
+    def test_explicit_bare_number_is_expanded(self):
+        self.assertEqual(jgi.resolve_latest_case("10338"), "AEAREP-10338")
+
+    def test_auto_bare_configured_number_is_expanded(self):
+        with unittest.mock.patch.object(jgi, "resolve_configured_key", return_value="10338"):
+            self.assertEqual(jgi.resolve_latest_case("auto"), "AEAREP-10338")
 
     def test_auto_uses_configured_ticket(self):
         with unittest.mock.patch.object(jgi, "resolve_configured_key", return_value="AEAREP-99"):
@@ -135,6 +167,7 @@ class TestResolveLatestCase(unittest.TestCase):
 
     def test_mcstatus_keyword_routed_with_auto(self):
         issue = MagicMock()
+        issue.key = "AEAREP-5"
         setattr(issue.fields, "customfield_77777", "RR")
         jira = MagicMock()
         jira.issue.return_value = issue

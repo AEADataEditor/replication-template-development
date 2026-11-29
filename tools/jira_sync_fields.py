@@ -54,7 +54,7 @@ import argparse
 import os
 import sys
 
-from jira_auth import JiraAuthError, connect
+from jira_auth import JiraAuthError, check_issue_key, connect, normalize_issue_key
 
 
 # Fields to skip (system-managed or non-transferable)
@@ -114,22 +114,9 @@ def get_jira_client():
         return None
 
 
-def normalize_issue_key(key: str) -> str:
-    """Normalise a user-supplied issue key.
-
-    - Bare numbers (e.g. '9603') are expanded to 'AEAREP-9603'.
-    - Keys with any non-numeric prefix (e.g. 'train-2000', 'AEAREP-9000')
-      are returned uppercased as-is.
-    """
-    key = key.strip()
-    if key.isdigit():
-        return f"AEAREP-{key}"
-    return key.upper()
-
-
 def fetch_issue(jira, issue_key: str) -> object:
     """Fetch a Jira issue object."""
-    return jira.issue(issue_key, expand='names')
+    return check_issue_key(jira.issue(issue_key, expand='names'), issue_key)
 
 
 def find_revision_link(issue) -> list:
@@ -249,7 +236,7 @@ def format_for_display(value, max_len: int = 80) -> str:
 def update_issue(jira, issue_key: str, payload: dict):
     """Update a Jira issue with the given field payload."""
     try:
-        issue = jira.issue(issue_key)
+        issue = check_issue_key(jira.issue(issue_key), issue_key)
         issue.update(fields=payload)
     except Exception as e:
         print(f"Failed to update {issue_key}: {e}", file=sys.stderr)

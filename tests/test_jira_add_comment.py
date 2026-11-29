@@ -395,6 +395,15 @@ class TestResolveIssueKey(unittest.TestCase):
     def test_explicit_key_passes_through(self):
         self.assertEqual(jac.resolve_issue_key('AEAREP-100'), 'AEAREP-100')
 
+    # Jira reads a bare number as its internal issue ID (#177)
+    def test_bare_number_is_expanded(self):
+        self.assertEqual(jac.resolve_issue_key('10338'), 'AEAREP-10338')
+        self.assertEqual(jac.resolve_issue_key('aearep-10338'), 'AEAREP-10338')
+
+    def test_auto_bare_environment_variable_is_expanded(self):
+        with patch.dict(os.environ, {'jiraticket': '10338'}, clear=True):
+            self.assertEqual(jac.resolve_issue_key('auto'), 'AEAREP-10338')
+
     def test_auto_uses_jiraticket_environment_variable(self):
         with patch.dict(os.environ, {'jiraticket': 'AEAREP-200'}, clear=True):
             self.assertEqual(jac.resolve_issue_key('auto'), 'AEAREP-200')

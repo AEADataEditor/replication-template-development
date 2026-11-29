@@ -48,6 +48,8 @@ import sys
 import time
 from pathlib import Path
 
+from jira_auth import check_issue_key, normalize_issue_key
+
 CHECKBOX_FIELD_NAME = "Software used"
 OTHER_FIELD_NAME = "Software used (other)"
 
@@ -177,14 +179,6 @@ def read_metadata_filenames(metadata_csv):
     return filenames
 
 
-def normalize_issue_key(key):
-    """Expand a bare issue number to AEAREP-<n>; uppercase any other key as-is."""
-    key = key.strip()
-    if key.isdigit():
-        return f"AEAREP-{key}"
-    return key.upper()
-
-
 def get_jira_client():
     """Initialize and return an authenticated Jira client, or None if creds/connection fail."""
     jira_username = os.environ.get("JIRA_USERNAME")
@@ -287,7 +281,7 @@ def update_software_field(jira, issue_key, new_software, retry_delays=RETRY_DELA
     from jira.exceptions import JIRAError
 
     checkbox_id, other_id = resolve_fields(jira)
-    issue = jira.issue(issue_key)
+    issue = check_issue_key(jira.issue(issue_key), issue_key)
 
     editmeta_fields = fetch_editmeta_fields(jira, issue, checkbox_id, retry_delays, sleep)
     checkbox_options = checkbox_options_from_editmeta(editmeta_fields, checkbox_id)
