@@ -104,6 +104,7 @@ class TestUpdateDepositSizeField(unittest.TestCase):
         jira = MagicMock()
         jira.fields.return_value = [{"id": field_id, "name": "Deposit size"}]
         issue = MagicMock()
+        issue.key = "AEAREP-1"
         jira.issue.return_value = issue
         return jira, issue
 

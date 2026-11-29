@@ -34,6 +34,29 @@ class JiraAuthError(Exception):
     """Jira did not accept JIRA_USERNAME / JIRA_API_KEY."""
 
 
+def normalize_issue_key(key):
+    """Turn a user-supplied issue reference into a full key.
+
+    Jira resolves a bare number such as 10338 as its INTERNAL issue ID, not as
+    AEAREP-10338, and silently returns whatever unrelated case has that ID
+    (AEADataEditor/replication-template-development#177). So bare numbers are
+    expanded to AEAREP-<n>, and any other key is stripped and uppercased.
+    """
+    key = (key or "").strip()
+    if key.isdigit():
+        return "AEAREP-" + key
+    return key.upper()
+
+
+def check_issue_key(issue, requested):
+    """Fail loudly if Jira returned a different issue than the one asked for."""
+    if issue.key.upper() != requested.upper():
+        raise ValueError(
+            "Jira returned issue {0} when {1} was requested".format(issue.key, requested)
+        )
+    return issue
+
+
 def verify_auth(client):
     """Confirm Jira accepts the client's credentials and return the user record.
 

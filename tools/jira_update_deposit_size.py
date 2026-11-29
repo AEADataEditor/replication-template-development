@@ -48,6 +48,8 @@ import time
 import zipfile
 from pathlib import Path
 
+from jira_auth import check_issue_key, normalize_issue_key
+
 DEPOSIT_SIZE_FIELD_NAME = "Deposit size"
 BYTES_PER_MB = 1024 * 1024
 
@@ -98,14 +100,6 @@ def compute_deposit_size_bytes(project_dir, cwd="."):
         return total, f"envelope ZIP ({names})"
 
     return on_disk_size(project_dir), f"on-disk size of {project_dir}"
-
-
-def normalize_issue_key(key):
-    """Expand a bare issue number to AEAREP-<n>; uppercase any other key as-is."""
-    key = key.strip()
-    if key.isdigit():
-        return f"AEAREP-{key}"
-    return key.upper()
 
 
 def get_jira_client():
@@ -170,7 +164,7 @@ def update_deposit_size_field(jira, issue_key, size_mb, field_name=DEPOSIT_SIZE_
     if field_id is None:
         raise RuntimeError(f"Jira field '{field_name}' not found")
 
-    issue = jira.issue(issue_key)
+    issue = check_issue_key(jira.issue(issue_key), issue_key)
 
     remaining_delays = list(retry_delays)
     while True:

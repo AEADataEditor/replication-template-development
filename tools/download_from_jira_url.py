@@ -81,6 +81,8 @@ import subprocess
 import sys
 from urllib.parse import urlparse
 
+from jira_auth import normalize_issue_key
+
 
 def get_jira_field(issue_key, keyword):
     """
@@ -362,7 +364,7 @@ def main():
         print("       download_from_jira_url.py -h|--help", file=sys.stderr)
         sys.exit(1)
     
-    issue_key = sys.argv[1].upper()
+    issue_key = normalize_issue_key(sys.argv[1])
     print(f"Processing Jira issue: {issue_key}")
     
     # Step 1: Check for openICPSR Project Number

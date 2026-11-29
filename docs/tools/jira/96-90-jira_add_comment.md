@@ -22,7 +22,7 @@ python3 tools/jira_add_comment.py [options] <issue-key|auto> [comment]
 
 ### Arguments
 
-- **issue-key** (required) - Jira issue key (e.g., AEAREP-8885 or aearep-8885, case-insensitive). Use the literal string `auto` to have the script resolve the ticket itself (see [Ticket resolution](#ticket-resolution)).
+- **issue-key** (required) - Jira issue key (e.g., AEAREP-8885 or aearep-8885, case-insensitive). A bare number (e.g. `10338`) is expanded to `AEAREP-10338`, because Jira would otherwise read it as its internal issue ID. Use the literal string `auto` to have the script resolve the ticket itself (see [Ticket resolution](#ticket-resolution)).
 - **comment** (optional) - Comment text (Jira wiki markup supported). Required unless `--status` is given.
 
 ### Options

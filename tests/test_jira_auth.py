@@ -151,5 +151,32 @@ class TestToolsUseTheGateway(unittest.TestCase):
                     self.assertNotIn("aeadataeditors.atlassian.net", handle.read())
 
 
+class TestNormalizeIssueKey(unittest.TestCase):
+    # Jira reads a bare number as its internal issue ID (#177)
+    def test_bare_number_expanded(self):
+        self.assertEqual(A.normalize_issue_key("10338"), "AEAREP-10338")
+
+    def test_key_uppercased_and_trimmed(self):
+        self.assertEqual(A.normalize_issue_key(" aearep-10338\n"), "AEAREP-10338")
+        self.assertEqual(A.normalize_issue_key("train-2000"), "TRAIN-2000")
+
+    def test_empty_stays_empty(self):
+        self.assertEqual(A.normalize_issue_key(""), "")
+        self.assertEqual(A.normalize_issue_key(None), "")
+
+
+class TestCheckIssueKey(unittest.TestCase):
+    def test_matching_key_passes_case_insensitively(self):
+        issue = MagicMock()
+        issue.key = "AEAREP-10338"
+        self.assertIs(A.check_issue_key(issue, "aearep-10338"), issue)
+
+    def test_other_issue_raises(self):
+        issue = MagicMock()
+        issue.key = "AEAREP-292"
+        with self.assertRaises(ValueError):
+            A.check_issue_key(issue, "AEAREP-10338")
+
+
 if __name__ == "__main__":
     unittest.main()

@@ -20,7 +20,7 @@ python3 tools/jira_get_info.py <issue-key> [keyword]
 
 ### Arguments
 
-- **issue-key** (required) - Jira issue key (e.g., aearep-8361, AEAREP-1234, case-insensitive), or `auto` for the latest case of the repository. `auto` resolves, in order, from the `$jiraticket` environment variable, the `jiraticket` entry of `config.yml`, and finally the repository number (a repository named `aearep-NNNN` gives `AEAREP-NNNN`; the name is taken from `$BITBUCKET_REPO_SLUG` or the git top-level directory).
+- **issue-key** (required) - Jira issue key (e.g., aearep-8361, AEAREP-1234, case-insensitive), or `auto` for the latest case of the repository. `auto` resolves, in order, from the `$jiraticket` environment variable, the `jiraticket` entry of `config.yml`, and finally the repository number (a repository named `aearep-NNNN` gives `AEAREP-NNNN`; the name is taken from `$BITBUCKET_REPO_SLUG` or the git top-level directory). A bare number (e.g. `10338`) is expanded to `AEAREP-10338`: Jira would otherwise read it as its internal issue ID and return an unrelated case. The key of the returned issue is checked against the requested one.
 - **keyword** (optional) - Type of information to retrieve (defaults to 'doi')
 
 ### Keywords

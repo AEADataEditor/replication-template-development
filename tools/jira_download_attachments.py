@@ -67,7 +67,7 @@ import os
 import sys
 from pathlib import Path
 
-from jira_auth import TOKEN_URL, connect
+from jira_auth import TOKEN_URL, check_issue_key, connect, normalize_issue_key
 
 
 def get_jira_client():
@@ -94,10 +94,10 @@ def list_attachments(issue_key, verbose=False):
     if not jira:
         return []
 
-    issue_key = issue_key.upper()
-    
+    issue_key = normalize_issue_key(issue_key)
+
     try:
-        issue = jira.issue(issue_key)
+        issue = check_issue_key(jira.issue(issue_key), issue_key)
     except Exception as e:
         print(f"Error: Failed to fetch issue {issue_key}: {e}", file=sys.stderr)
         return []

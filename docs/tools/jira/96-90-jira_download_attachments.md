@@ -20,7 +20,7 @@ python3 tools/jira_download_attachments.py <issue-key> [OPTIONS]
 
 ### Arguments
 
-- **issue-key** (required) - Jira issue key (e.g., AEAREP-9354, aearep-9354, case-insensitive)
+- **issue-key** (required) - Jira issue key (e.g., AEAREP-9354, aearep-9354, case-insensitive). A bare number (e.g. `10338`) is expanded to `AEAREP-10338`: Jira would otherwise read it as its internal issue ID and return an unrelated case. The key of the returned issue is checked against the requested one.
 
 ### Options
 

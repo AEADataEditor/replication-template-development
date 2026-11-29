@@ -194,6 +194,7 @@ class TestUpdateSoftwareField(unittest.TestCase):
             editmeta_fields[OTHER_FIELD_ID] = {"schema": {"type": "string"}}
         jira.editmeta.return_value = {"fields": editmeta_fields}
         issue = MagicMock()
+        issue.key = "AEAREP-1"
         setattr(issue.fields, CHECKBOX_FIELD_ID, [_Option(v) for v in current_checkbox])
         setattr(issue.fields, OTHER_FIELD_ID, current_other)
         jira.issue.return_value = issue
