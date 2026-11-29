@@ -9,7 +9,8 @@
 #
 # Usage: bash automations/30_download_commit_jira_attachments.sh [--list] [--filter PATTERN]
 #
-# Reads the Jira ticket from config.yml and downloads all attachments
+# Reads the Jira ticket ($jiraticket, else config.yml, normalized to a full
+# AEAREP-NNNN key) and downloads all attachments
 # to the repository root directory with their original filenames, then
 # (unless --list was given) git-adds and commits any *.pdf/*.docx files.
 #
@@ -20,6 +21,7 @@
 # Environment:
 #   JIRA_USERNAME   - Jira email address (required)
 #   JIRA_API_KEY    - Jira API token (required)
+#   jiraticket      - Jira ticket (optional; set by tools/resolve_jiraticket.sh)
 #
 # Examples:
 #   bash automations/30_download_commit_jira_attachments.sh
@@ -85,8 +87,13 @@ if [[ ! -f "${CONFIG_FILE}" ]]; then
     exit 1
 fi
 
-# Extract jiraticket value from config.yml
-JIRA_TICKET=$(grep "^jiraticket:" "${CONFIG_FILE}" | awk '{print $2}' | tr -d ' ')
+. "${REPO_ROOT}/tools/normalize_jiraticket.sh"
+
+# Prefer the ticket resolved by tools/resolve_jiraticket.sh, then config.yml.
+JIRA_TICKET="${jiraticket:-}"
+if [[ -z "${JIRA_TICKET}" ]]; then
+    JIRA_TICKET=$(grep "^jiraticket:" "${CONFIG_FILE}" | awk '{print $2}' | tr -d ' ')
+fi
 
 # jiraticket may not have been set yet (e.g. pipeline was triggered with only
 # openICPSRID, not jiraticket). Fall back to reverse-deriving it from Jira.
@@ -100,6 +107,9 @@ if [[ -z "${JIRA_TICKET}" ]]; then
         fi
     fi
 fi
+
+# A bare number would be read by Jira as an internal issue ID (#177).
+JIRA_TICKET=$(normalize_jiraticket "${JIRA_TICKET}")
 
 if [[ -z "${JIRA_TICKET}" ]]; then
     echo "Error: jiraticket not found in config.yml and could not be derived from openICPSR" >&2

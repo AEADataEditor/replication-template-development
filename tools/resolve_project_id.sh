@@ -40,6 +40,9 @@ DataverseID="${DataverseID:-$dataverse}"
 ZenodoID="${ZenodoID:-$zenodo}"
 OSFID="${OSFID:-$osf}"
 
+. ./tools/normalize_jiraticket.sh
+jiraticket=$(normalize_jiraticket "${jiraticket:-}")
+
 if [ -z "$openICPSRID$WorldBankID$DataverseID$ZenodoID$OSFID" ] && [ -n "$jiraticket" ]; then
     openICPSRID=$(python3 tools/jira_get_info.py "$jiraticket" openicpsr 2>/dev/null || true)
     export openICPSRID

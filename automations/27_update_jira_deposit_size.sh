@@ -38,6 +38,7 @@ if [ -z "$_project_dir" ] || [ ! -d "$_project_dir" ]; then
     exit 0
 fi
 
+. ./tools/normalize_jiraticket.sh
 _jira="${jiraticket:-}"
 echo "27_update_jira_deposit_size: jiraticket from environment: '${_jira}'" >&2
 
@@ -62,6 +63,9 @@ if [ -z "$_jira" ]; then
         echo "27_update_jira_deposit_size: no openICPSR directory found" >&2
     fi
 fi
+
+# A bare number would be read by Jira as an internal issue ID (#177).
+_jira=$(normalize_jiraticket "$_jira")
 
 if [ -z "$_jira" ]; then
     echo "27_update_jira_deposit_size: no Jira ticket found, skipping" >&2

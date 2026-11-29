@@ -24,7 +24,7 @@ class TestResolveJiraticket(unittest.TestCase):
     def setUp(self):
         self.dir = tempfile.mkdtemp()
         os.mkdir(os.path.join(self.dir, 'tools'))
-        for t in ('parse_yaml.sh', 'resolve_jiraticket.sh', 'resolve_project_id.sh', 'update_config.sh'):
+        for t in ('parse_yaml.sh', 'normalize_jiraticket.sh', 'resolve_jiraticket.sh', 'resolve_project_id.sh', 'update_config.sh'):
             shutil.copy(os.path.join(REPO, 'tools', t), os.path.join(self.dir, 'tools', t))
         with open(os.path.join(self.dir, 'tools', 'jira_find_task_by_icpsr.py'), 'w') as f:
             f.write(STUB)
@@ -83,6 +83,20 @@ class TestResolveJiraticket(unittest.TestCase):
         out, _ = self.run_script(script, config='AEAREP-1435', lookup='AEAREP-10313')
         self.assertIn('child=AEAREP-10313', out)
         self.assertEqual(out[-1], 'jiraticket=AEAREP-10313')
+
+    # A bare number would be read by Jira as an internal issue ID (#177)
+    def test_bare_pipeline_variable_expanded(self):
+        self.assertEqual(self.resolve(var='10338'), 'AEAREP-10338')
+
+    def test_bare_config_expanded_and_rewritten(self):
+        script = ('. ./tools/resolve_jiraticket.sh >/dev/null\n. ./tools/resolve_project_id.sh >/dev/null\n'
+                  './tools/update_config.sh >/dev/null\necho "jiraticket=$jiraticket"')
+        out, config = self.run_script(script, config='10338')
+        self.assertEqual(out[-1], 'jiraticket=AEAREP-10338')
+        self.assertIn('jiraticket: AEAREP-10338', config)
+
+    def test_lowercase_key_uppercased(self):
+        self.assertEqual(self.resolve(var='aearep-10338'), 'AEAREP-10338')
 
     def test_logs_the_source(self):
         out, _ = self.run_script('. ./tools/resolve_jiraticket.sh', lookup='AEAREP-10313')

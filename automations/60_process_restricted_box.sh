@@ -47,6 +47,7 @@ echo "Repository: $repository_name"
 echo "Directory: $directory"
 echo "Tag: $tag"
 
+. ./tools/normalize_jiraticket.sh
 _jira="${jiraticket:-}"
 echo "60_process_restricted_box: jiraticket from environment: '${_jira}'"
 
@@ -71,6 +72,9 @@ if [ -z "$_jira" ]; then
         echo "60_process_restricted_box: no openICPSR directory found"
     fi
 fi
+
+# A bare number would be read by Jira as an internal issue ID (#177).
+_jira=$(normalize_jiraticket "$_jira")
 
 _box_folder_id=""
 if [ -n "$_jira" ]; then

@@ -13,7 +13,7 @@
 
 **Called from other automation scripts:**
 
-- [`60_process_restricted_box.sh`](#help-60_process_restricted_box): [line 132](https://github.com/AEADataEditor/replication-template/blob/master/automations/60_process_restricted_box.sh#L132)
+- [`60_process_restricted_box.sh`](#help-60_process_restricted_box): [line 136](https://github.com/AEADataEditor/replication-template/blob/master/automations/60_process_restricted_box.sh#L136)
 :::
 <!-- END pipeline-callers -->
 

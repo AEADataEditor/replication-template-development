@@ -16,7 +16,7 @@ import tempfile
 import unittest
 
 REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-TOOLS = ('parse_yaml.sh', 'resolve_project_id.sh', 'download_dv.py', 'download_zenodo.py')
+TOOLS = ('parse_yaml.sh', 'normalize_jiraticket.sh', 'resolve_project_id.sh', 'download_dv.py', 'download_zenodo.py')
 JIRA_STUB = "import sys\nprint('555666' if sys.argv[1] == 'AEAREP-1' else '')\n"
 CONFIG = """openicpsr: {openicpsr}
 osf: {osf}
@@ -62,6 +62,12 @@ class TestResolveProjectId(unittest.TestCase):
     def test_openicpsr_from_jira_ticket(self):
         v = self.resolve(jiraticket='AEAREP-1')
         self.assertEqual((v['openICPSRID'], v['projectID']), ('555666', '555666'))
+
+    def test_bare_jira_ticket_expanded_before_lookup(self):
+        # Jira reads a bare number as its internal issue ID (#177)
+        v = self.resolve(jiraticket='1')
+        self.assertEqual(v['openICPSRID'], '555666')
+        self.assertEqual(v['jiraticket'], 'AEAREP-1')
 
     def test_jira_lookup_skipped_when_an_id_is_set(self):
         self.assertEqual(self.resolve(jiraticket='AEAREP-1', zenodo='999')['openICPSRID'], '')
