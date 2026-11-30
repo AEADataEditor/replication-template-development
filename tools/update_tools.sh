@@ -60,7 +60,14 @@ if [ -x tools/apply_ignore_local.sh ]; then
     bash tools/apply_ignore_local.sh
 fi
 
+# Make all scripts in automations/ and tools/ executable. Older repositories may
+# carry them as non-executable (mode 100644), which makes pipeline steps fail with
+# "permission denied". Fix the working tree, then record the mode in git so it
+# sticks even where core.fileMode is false.
+find automations tools -type f \( -name '*.sh' -o -name '*.py' \) -exec chmod a+rx {} +
+
 git add tools/ automations/ docs/ .claude/ *.yml template-* template/* sample-language-report.md .gitignore run.sh
+find automations tools -type f \( -name '*.sh' -o -name '*.py' \) -exec git add --chmod=+x -- {} +
 git add -f tools/requ*txt
 git add -f requirements.txt
 git add -f requirements-sivacor.txt
