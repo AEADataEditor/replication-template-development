@@ -227,7 +227,7 @@ Runs multiple scanners concurrently for maximum efficiency:
 
 **Pipeline Steps**:
 - Downloads latest `update_tools.sh`
-- Executes update
+- Executes update (also makes all `*.sh`/`*.py` scripts in `automations/` and `tools/` executable, fixing "permission denied" in older repositories)
 - Pushes updated tools
 
 **Use Case**: Keeping tools synchronized with template repository.
