@@ -28,7 +28,7 @@
 
 **Called from other automation scripts:**
 
-- [`28_sivacor_partb.sh`](#help-28_sivacor_partb): [line 75](https://github.com/AEADataEditor/replication-template/blob/master/automations/28_sivacor_partb.sh#L75), [line 81](https://github.com/AEADataEditor/replication-template/blob/master/automations/28_sivacor_partb.sh#L81)
+- [`28_sivacor_partb.sh`](#help-28_sivacor_partb): [line 85](https://github.com/AEADataEditor/replication-template/blob/master/automations/28_sivacor_partb.sh#L85), [line 91](https://github.com/AEADataEditor/replication-template/blob/master/automations/28_sivacor_partb.sh#L91)
 - [`29_prepare_big_ingest.sh`](#help-29_prepare_big_ingest): [line 40](https://github.com/AEADataEditor/replication-template/blob/master/automations/29_prepare_big_ingest.sh#L40)
 :::
 <!-- END pipeline-callers -->

@@ -35,12 +35,20 @@ steps_output=""
 findings_output=""
 environment_output=""
 appendix_output=""
+integrity_output=""
+integrity_log=""
+package=""
 
 usage() {
-  echo "Usage: $0 [-j tro.jsonld] [-t template.md] [-o output.md] [-d output_dir] [--dry-run]"
+  echo "Usage: $0 [-j tro.jsonld] [-p package_dir] [-t template.md] [-o output.md] [-d output_dir] [--dry-run]"
   echo ""
   echo "If -j is omitted, the first */tro/tro-*.jsonld file is used."
+  echo "If -p is omitted, the package is <parent of tro/>/project, or <parent of tro/>."
+  echo "TRO_KEYRING / TRO_FINGERPRINT, if set, are used to verify the TRO signature"
+  echo "instead of the key embedded in the TRO."
   echo "Outputs:"
+  echo "  generated/sivacor-partb-integrity.md"
+  echo "  generated/sivacor-tro-verification.log"
   echo "  generated/sivacor-partb-computing-environment.md"
   echo "  generated/sivacor-partb-replication-steps.md"
   echo "  generated/sivacor-partb-findings.md"
@@ -59,6 +67,10 @@ do
       ;;
     -j|--jsonld)
       jsonld="$2"
+      shift 2
+      ;;
+    -p|--package)
+      package="$2"
       shift 2
       ;;
     -d|--output-dir)
@@ -111,6 +123,8 @@ steps_output="$output_dir/sivacor-partb-replication-steps.md"
 findings_output="$output_dir/sivacor-partb-findings.md"
 environment_output="$output_dir/sivacor-partb-computing-environment.md"
 appendix_output="$output_dir/sivacor-partb-appendix.md"
+integrity_output="$output_dir/sivacor-partb-integrity.md"
+integrity_log="$output_dir/sivacor-tro-verification.log"
 if [[ "$dry_run" != "--dry-run" ]]
 then
   mkdir -p "$output_dir"
@@ -118,7 +132,19 @@ fi
 
 "$PYTHON" tools/get_sivacor_info.py --jsonld "$jsonld" --key sivacor-computing-environment --output "$environment_output" $dry_run
 "$PYTHON" tools/get_sivacor_info.py --jsonld "$jsonld" --key sivacor-replication-steps --output "$steps_output" $dry_run
+# The findings start with the integrity checks of the TRO and its package.
+verify_args=(--jsonld "$jsonld" --output "$integrity_output" --log "$integrity_log")
+[[ -n "$package" ]] && verify_args+=(--package "$package")
+[[ -n "${TRO_KEYRING:-}" ]] && verify_args+=(--keyring "$TRO_KEYRING")
+[[ -n "${TRO_FINGERPRINT:-}" ]] && verify_args+=(--fingerprint "$TRO_FINGERPRINT")
+"$PYTHON" tools/verify_sivacor_tro.py "${verify_args[@]}" $dry_run
 "$PYTHON" tools/get_sivacor_info.py --jsonld "$jsonld" --key sivacor-findings --output "$findings_output" $dry_run
+if [[ "$dry_run" != "--dry-run" ]]
+then
+  tmp_findings=$(mktemp)
+  cat "$integrity_output" "$findings_output" > "$tmp_findings"
+  mv "$tmp_findings" "$findings_output"
+fi
 "$PYTHON" tools/get_sivacor_info.py --jsonld "$jsonld" --key sivacor-appendix --output "$appendix_output" $dry_run
 
 template_input="$template"
