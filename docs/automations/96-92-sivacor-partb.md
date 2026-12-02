@@ -42,8 +42,9 @@ It runs in both ingest pipelines (`1-populate-from-icpsr` and `w-big-populate-fr
 ## Behavior
 
 1. Find the first `*/tro/tro-*.jsonld` file (excluding `.git/`). None found: print a message and exit 0.
+1. In the Bitbucket pipeline (`BITBUCKET_BUILD_NUMBER` set), install `requirements-sivacor.txt` if `tro-utils` is not on `PATH`, for the integrity checks.
 2. Decide whether `REPLICATION-PartB.md` is still pristine. It is pristine when it exists, is tracked by git, and its current content is identical to the version in the commit that created it (the pipeline's "Added split report" commit). Any later edit, committed or not, marks it as modified. A missing `REPLICATION-PartB.md` (unsplit or revision report) also counts as modified.
-3. Run `./automations/18_summarize_sivacor.sh -j <jsonld>` to write the four `generated/sivacor-partb-*.md` snippets and `generated/REPLICATION-PartB-SIVACOR.md`.
+3. Run `./automations/18_summarize_sivacor.sh -j <jsonld>` to verify the integrity of the TRO and its package ([verify_sivacor_tro.py](../tools/repository/96-90-verify_sivacor_tro.md)) and write the `generated/sivacor-partb-*.md` snippets, `generated/sivacor-tro-verification.log`, and `generated/REPLICATION-PartB-SIVACOR.md`.
 4. **Pristine Part B**: copy the generated file over `REPLICATION-PartB.md`, commit it together with the generated files (`[skip ci]`), and post a Jira comment saying the SIVACOR Part B was applied.
 5. **Modified Part B**: commit only the generated files and post a Jira comment saying the SIVACOR Part B is waiting in `generated/REPLICATION-PartB-SIVACOR.md`, with the command to apply it (`./automations/18_summarize_sivacor.sh --replace-report`).
 

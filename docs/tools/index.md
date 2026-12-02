@@ -57,6 +57,11 @@ Bash wrapper for generating `generated/REPLICATION-PartB-SIVACOR.md` from a subm
 
 **Links:** [Source](https://github.com/aeaDataEditor/replication-template/blob/master/tools/generate_sivacor_partb.sh) | [Help](repository/96-90-generate_sivacor_partb.md)
 
+### verify_sivacor_tro.py
+Python script that verifies the integrity of a SIVACOR TRO and its package with `tro-utils verify-timestamp`, `verify-signature` and `verify-package -v`, and writes a Markdown summary that starts the SIVACOR Part B findings.
+
+**Links:** [Source](https://github.com/aeaDataEditor/replication-template/blob/master/tools/verify_sivacor_tro.py) | [Help](repository/96-90-verify_sivacor_tro.md)
+
 ### download_zenodo_draft.py
 Python script for downloading files from Zenodo draft deposits that require authentication.
 

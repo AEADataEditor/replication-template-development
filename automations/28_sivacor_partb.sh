@@ -9,7 +9,9 @@
 # the SIVACOR-based Part B via 18_summarize_sivacor.sh and, when
 # REPLICATION-PartB.md has never been edited since the pipeline created it,
 # replace it directly. Otherwise leave the generated file in generated/ and
-# notify the Jira ticket that it is waiting there.
+# notify the Jira ticket that it is waiting there. The Part B findings start
+# with the integrity checks of the TRO (tools/verify_sivacor_tro.py), which
+# need tro-utils: in CI it is installed from requirements-sivacor.txt if missing.
 #
 # Usage:
 #   28_sivacor_partb.sh [pipeline-name]
@@ -30,6 +32,8 @@ generated_snippets=(
   generated/sivacor-partb-replication-steps.md
   generated/sivacor-partb-findings.md
   generated/sivacor-partb-appendix.md
+  generated/sivacor-partb-integrity.md
+  generated/sivacor-tro-verification.log
 )
 
 if [ -n "${jiraticket:-}" ]
@@ -46,6 +50,12 @@ then
   exit 0
 fi
 echo "28_sivacor_partb: found SIVACOR artifact $jsonld"
+
+if ! command -v tro-utils >/dev/null 2>&1 && [ -n "${BITBUCKET_BUILD_NUMBER:-}" ] && [ -f requirements-sivacor.txt ]
+then
+  echo "28_sivacor_partb: installing tro-utils from requirements-sivacor.txt"
+  pip install -r requirements-sivacor.txt || echo "28_sivacor_partb: could not install tro-utils, integrity checks will be reported as not run"
+fi
 
 # Decide whether Part B is still pristine: it must exist, be tracked, have no
 # uncommitted changes, and be identical to the version in the commit that
