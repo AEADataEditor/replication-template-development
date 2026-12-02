@@ -9,3 +9,8 @@
 # one image per panel. To switch, change the pin below.
 marker-pdf==2.0.0
 markitdown[pdf]
+# marker-pdf 2.0.0 imports six (marker/renderers/markdown.py) without declaring
+# it. Without six, marker_single fails on import and manuscript_to_markdown.py
+# silently falls back to markitdown (text only, no figures). The pipeline has
+# only been getting six through osfclient in requirements.txt.
+six
