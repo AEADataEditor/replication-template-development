@@ -23,7 +23,6 @@ Usage:
 """
 
 import argparse
-import json
 import os
 import re
 import shutil
@@ -69,21 +68,6 @@ def error_line(output):
         if line.startswith(("Error:", "FileNotFoundError", "Exception")) or "Error" in line.split(":")[0]:
             return line
     return lines[-1] if lines else "no output"
-
-
-def arrangement_labels(jsonld):
-    try:
-        with open(jsonld, encoding="utf-8") as fh:
-            data = json.load(fh)
-    except (OSError, ValueError):
-        return {}
-    graph = data.get("@graph", [data]) if isinstance(data, dict) else []
-    labels = {}
-    for node in graph:
-        for arr in node.get("trov:hasArrangement", []) if isinstance(node, dict) else []:
-            if isinstance(arr, dict) and "@id" in arr:
-                labels[arr["@id"]] = arr.get("rdfs:comment", "")
-    return labels
 
 
 def check_timestamp(jsonld):
@@ -133,46 +117,55 @@ def failure(check):
     return f"**Failed**: `{error_line(check['output'])}`"
 
 
-def format_markdown(jsonld, package, ts, sig, pkg, version, log, labels):
-    out = ["### Integrity of the SIVACOR package", ""]
+def deposit_root(jsonld):
+    """The deposit root the report reader knows: the directory holding tro/."""
+    return os.path.dirname(os.path.dirname(os.path.abspath(jsonld)))
+
+
+def display_path(path, root, is_dir=False):
+    """Path relative to the deposit root, as the report reader sees the deposit."""
+    rel = os.path.relpath(os.path.abspath(path), root)
+    if rel.startswith(".."):
+        rel = path
+    if is_dir:
+        rel = "./" if rel == "." else rel.rstrip("/") + "/"
+    return rel
+
+
+def format_markdown(jsonld, package, ts, sig, pkg, version):
+    root = deposit_root(jsonld)
+    tro = display_path(jsonld, root)
+    pkgdir = display_path(package, root, is_dir=True)
     ver = f"`tro-utils` {version}" if version else "`tro-utils`"
-    intro = f"Checked with {ver} against `{jsonld}`"
-    if log:
-        intro += f" (full output: `{log}`)"
-    out += [intro + ".", ""]
+    out = ["### Integrity of the SIVACOR package", "",
+           f"Checked with {ver} against `{tro}`", ""]
 
-    line = f"{box(ts['ok'])} Timestamp (`tro-utils verify-timestamp`): "
-    line += "the trusted timestamp of the TRO verifies." if ts["ok"] else failure(ts)
-    out.append(line)
+    if ts["ok"]:
+        out.append("- [x] TRO Timestamp confirmed.")
+    else:
+        out.append(f"- [ ] TRO Timestamp: {failure(ts)}")
 
-    line = f"{box(sig['ok'])} Signature (`tro-utils verify-signature`): "
     if sig["ok"]:
-        line += "the signature of the TRO verifies"
+        line = "- [x] TRO Signature: confirmed"
         if sig["signer"]:
             line += f", signed by {sig['signer']}"
         if sig["fingerprint"]:
             line += f" (key `{sig['fingerprint']}`)"
-        line += "."
+        out.append(line + ".")
         if sig["embedded"]:
-            line += (" Verified with the key embedded in the TRO: this shows the TRO is"
-                     " self-consistent, not who signed it.")
+            out.append("  - Verified with the key embedded in the TRO: this shows the TRO is"
+                       " self-consistent, not who signed it.")
     else:
-        line += failure(sig)
-    out.append(line)
+        out.append(f"- [ ] TRO Signature: {failure(sig)}")
 
-    line = f"{box(pkg['ok'])} Package (`tro-utils verify-package -v`): "
-    if pkg["ok"]:
-        names = ", ".join(
-            f"`{a}`" + (f" ({labels[a]})" if labels.get(a) else "") for a in pkg["matched"])
-        line += f"the files in `{package}` match arrangement {names} recorded in the TRO."
-        if pkg["results"] and pkg["results"][-1][0] not in pkg["matched"]:
-            line += " They do not match the last arrangement recorded in the TRO."
-    elif pkg["ran"] and pkg["results"]:
-        line += (f"**Failed**: the files in `{package}` match none of the "
-                 f"{len(pkg['results'])} arrangements recorded in the TRO.")
+    line = f"{box(pkg['ok'])} Package contents: (`tro-utils verify-package -v`): "
+    if pkg["ran"] and pkg["results"]:
+        out.append(line + f"Comparing manifest against files in `{pkgdir}`:")
+        for arrangement, ok in pkg["results"]:
+            out.append(f"  - arrangement '{arrangement}' matches package contents of "
+                       f"'{pkgdir}' {'✓' if ok else '✗'}")
     else:
-        line += failure(pkg)
-    out.append(line)
+        out.append(line + failure(pkg))
     out.append("")
     return "\n".join(out)
 
@@ -215,8 +208,7 @@ def main(argv=None):
         pkg = check_package(args.jsonld, package)
 
     log = None if args.dry_run else args.log
-    md = format_markdown(args.jsonld, package, ts, sig, pkg, tro_utils_version(), log,
-                         arrangement_labels(args.jsonld))
+    md = format_markdown(args.jsonld, package, ts, sig, pkg, tro_utils_version())
     if args.dry_run or not args.output:
         print(md)
     else:

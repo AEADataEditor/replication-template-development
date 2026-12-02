@@ -72,15 +72,19 @@ class VerifyTest(unittest.TestCase):
             return rc, md, logtext, run, dep
 
     def test_all_pass(self):
-        rc, md, log, run, _ = self.run_main({
+        rc, md, log, run, dep = self.run_main({
             "verify-timestamp": (0, TS_OK), "verify-signature": (0, SIG_OK), "verify-package": (0, PKG_OK)})
         self.assertEqual(rc, 0)
         self.assertTrue(md.startswith("### Integrity of the SIVACOR package"))
         self.assertEqual(md.count("- [x]"), 3)
-        self.assertIn("`arrangement/1` (After executing workflow step 1)", md)
+        self.assertIn("- [x] TRO Timestamp confirmed.", md)
         self.assertIn("Admin SIVACOR", md)
-        self.assertIn("self-consistent", md)
-        self.assertIn("tro-utils` 0.5.4", md)
+        self.assertIn("  - Verified with the key embedded in the TRO", md)
+        self.assertIn("Checked with `tro-utils` 0.5.4 against `tro/tro-x.jsonld`\n", md)
+        self.assertIn("Comparing manifest against files in `project/`:", md)
+        self.assertIn("  - arrangement 'arrangement/0' matches package contents of 'project/' ✗", md)
+        self.assertIn("  - arrangement 'arrangement/1' matches package contents of 'project/' ✓", md)
+        self.assertNotIn(dep.root, md)
         self.assertIn("$ tro-utils verify-package -v", log)
         cmds = [c.args[0] for c in run.call_args_list]
         self.assertIn("--use-embedded-key", cmds[1])
@@ -107,7 +111,7 @@ class VerifyTest(unittest.TestCase):
         self.assertIn("Could not be checked", md)
         self.assertIn("openssl", md)
         self.assertIn("Error: Signature verification failed", md)
-        self.assertIn("match none of the 2 arrangements", md)
+        self.assertEqual(md.count("✗"), 2)
 
     def test_tro_utils_missing(self):
         with Deposit() as dep, mock.patch.object(vst.shutil, "which", return_value=None), \

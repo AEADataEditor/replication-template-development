@@ -18,7 +18,7 @@ Runs the three integrity checks of [`tro-utils`](https://pypi.org/project/tro-ut
 | Signature | `tro-utils verify-signature <tro.jsonld>` | the signature (`.sig`) of the TRO verifies |
 | Package | `tro-utils verify-package -v <tro.jsonld> <package>` | the files in the package match one of the arrangements recorded in the TRO |
 
-The package normally matches the last arrangement (the state after SIVACOR ran the workflow), not the first one. The summary names the arrangement that matched.
+The summary lists every arrangement with ✓ or ✗; the package normally matches the last arrangement (the state after SIVACOR ran the workflow), not the first one. Paths in the summary are relative to the deposit root (the directory that holds `tro/`, e.g. `254490/`), since that is all the reader of the report sees.
 
 By default the signature is checked with the public key embedded in the TRO (`--use-embedded-key`). That shows the TRO is self-consistent, not who signed it, and the summary says so. To check the signer, pass the trusted SIVACOR key with `--keyring` and/or `--fingerprint`.
 
@@ -62,11 +62,15 @@ python3 tools/verify_sivacor_tro.py --jsonld 254490/tro/tro-6af5a3ec6ea1ea8a5106
 ```markdown
 ### Integrity of the SIVACOR package
 
-Checked with `tro-utils` 0.5.4 against `254490/tro/tro-6af5a3ec6ea1ea8a51069ee3.jsonld`.
+Checked with `tro-utils` 0.5.4 against `tro/tro-6af5a3ec6ea1ea8a51069ee3.jsonld`
 
-- [x] Timestamp (`tro-utils verify-timestamp`): the trusted timestamp of the TRO verifies.
-- [x] Signature (`tro-utils verify-signature`): the signature of the TRO verifies, signed by Admin SIVACOR <admin@sivacor.org> (key `F7DB48539F207AD4612DC408D8BB2071862AFF4A`). Verified with the key embedded in the TRO: this shows the TRO is self-consistent, not who signed it.
-- [x] Package (`tro-utils verify-package -v`): the files in `254490/project` match arrangement `arrangement/2` (After executing workflow step 2) recorded in the TRO.
+- [x] TRO Timestamp confirmed.
+- [x] TRO Signature: confirmed, signed by Admin SIVACOR <admin@sivacor.org> (key `F7DB48539F207AD4612DC408D8BB2071862AFF4A`).
+  - Verified with the key embedded in the TRO: this shows the TRO is self-consistent, not who signed it.
+- [x] Package contents: (`tro-utils verify-package -v`): Comparing manifest against files in `project/`:
+  - arrangement 'arrangement/0' matches package contents of 'project/' ✗
+  - arrangement 'arrangement/1' matches package contents of 'project/' ✗
+  - arrangement 'arrangement/2' matches package contents of 'project/' ✓
 ```
 
 ## See Also
