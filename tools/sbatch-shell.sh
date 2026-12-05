@@ -59,7 +59,8 @@ trap 'jira_notify_end 143' TERM
 jira_notify --status started
 #
 #############################################################################
-## Command(s) to run (example):
+## Command(s) to run (example). Submit this script with sbatch: never run
+## it, or any part of it, on the login node.
 #############################################################################
 #
 # Stata example
