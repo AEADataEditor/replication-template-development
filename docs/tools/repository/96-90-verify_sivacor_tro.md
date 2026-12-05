@@ -34,6 +34,22 @@ If no published key is found (no network, a timeout of 30 seconds per lookup, no
 
 To check against a key you have obtained yourself, pass it with `--keyring` and/or `--fingerprint`; no lookup is done then.
 
+(verify-sivacor-network)=
+
+### Network access
+
+The key lookup needs outbound HTTPS (port 443) to:
+
+| Host | Used for |
+|---|---|
+| `openpgpkey.<domain>` (`openpgpkey.sivacor.org`) | WKD, "advanced" method, which `sivacor.org` uses |
+| `<domain>` (`sivacor.org`) | WKD, "direct" method, tried by `gpg` only if the `openpgpkey.` subdomain does not answer |
+| `keys.openpgp.org` | key by confirmed e-mail address |
+
+On Atlassian-hosted Bitbucket Pipelines steps (where `28_sivacor_partb.sh` runs), outbound connections are not restricted: Bitbucket [does not block requests to external servers](https://community.atlassian.com/forums/Bitbucket-questions/Bitbucket-pipeline-firewall-access-to-external-IP/qaq-p/2287272), and the same steps already install packages from PyPI and GitHub. The lookup was tested in the `python:3.12` image these steps use, which includes `gpg` and `dirmngr`. On a self-hosted runner or a workstation behind a firewall that restricts outbound traffic, allow the hosts above. Bitbucket's published [IP ranges](https://support.atlassian.com/bitbucket-cloud/docs/what-are-the-bitbucket-cloud-ip-addresses-i-should-use-to-configure-my-corporate-firewall/) are only relevant for the opposite direction (servers that accept connections from Pipelines).
+
+If a host cannot be reached, that lookup fails after at most 30 seconds and the next one is tried; when all fail, the embedded key is used and the summary says the key was not found published. Where outbound traffic is silently dropped, this adds up to about one minute per trusted e-mail address in the TRO (two for SIVACOR TROs), so pass `--no-key-lookup` there.
+
 A failed check, a check that could not run (for example, `openssl` missing for the timestamp check), or a missing `tro-utils` is reported in the summary. None of them makes the script fail, so the rest of the SIVACOR Part B is still generated.
 
 ## Usage
@@ -60,7 +76,7 @@ python3 tools/verify_sivacor_tro.py --jsonld <tro.jsonld> [--package <dir>] [--o
 
 - `tro-utils`, pinned in `requirements-sivacor.txt` (0.5.4 or later is needed for `verify-signature`). The version is pinned because `tro-utils` changes often.
 - `openssl` (timestamp check) and `gpg` (signature check and WKD lookup) on `PATH`.
-- Network access to the trusted domain and to `keys.openpgp.org` for the key lookup (optional: without it, the embedded key is used).
+- Outbound HTTPS to the trusted domain and to `keys.openpgp.org` for the key lookup (optional: without it, the embedded key is used). See [Network access](#verify-sivacor-network).
 
 ## Outputs
 
