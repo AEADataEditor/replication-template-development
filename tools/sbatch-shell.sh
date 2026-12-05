@@ -62,9 +62,25 @@ jira_notify --status started
 ## Command(s) to run (example):
 #############################################################################
 #
-# Stata example
+# Make the `module` command available even if the job shell did not
+# inherit it from the submitting login shell.
+[ "$(type -t module)" = function ] || . /etc/profile.d/modules.sh
 #
-/usr/local/stata16/stata-mp -b main.do
+# Stata example (BioHPC/ECCO: Stata is installed on the compute nodes and
+# found via environment modules; Docker/docker1 must not be used in jobs).
+#
+# The Stata module files are not BioHPC-managed. One-time setup per user
+# (see https://labordynamicsinstitute.github.io/ecco-notes/docs/biohpc/software.html#custommodules):
+#
+#   git clone https://github.com/labordynamicsinstitute/biohpc-modules $HOME/privatemodules
+#
+# Then "module load use.own" makes $HOME/privatemodules visible (add that
+# line to ~/.bashrc to have it always). Check what is available with
+#   module load use.own && module avail stata
+#
+module load use.own
+module load stata/18
+stata-mp -b main.do
 #
 ## Matlab - will run "main.m", output to "main.log"
 ## Assumes you have done the setup at https://labordynamicsinstitute.github.io/ecco-notes/docs/biohpc/slurm-quick-start.html#one-time-setup
