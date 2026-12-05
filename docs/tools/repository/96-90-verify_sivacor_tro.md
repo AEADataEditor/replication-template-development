@@ -20,7 +20,19 @@ Runs the three integrity checks of [`tro-utils`](https://pypi.org/project/tro-ut
 
 The summary lists every arrangement with ✓ or ✗; the package normally matches the last arrangement (the state after SIVACOR ran the workflow), not the first one. Paths in the summary are relative to the deposit root (the directory that holds `tro/`, e.g. `254490/`), since that is all the reader of the report sees.
 
-By default the signature is checked with the public key embedded in the TRO (`--use-embedded-key`). That shows the TRO is self-consistent, not who signed it, and the summary says so. To check the signer, pass the trusted SIVACOR key with `--keyring` and/or `--fingerprint`.
+### Signing key
+
+The TRO embeds the public key it was signed with. Checking the signature with that key only shows that the TRO is self-consistent: anyone could sign a TRO with their own key and embed it. So, unless `--keyring` or `--fingerprint` is given, the script first looks for the embedded key published outside the TRO:
+
+1. It collects the e-mail addresses of the TRO (`trov:wasAssembledBy` / `schema:email`) and of the embedded key, and keeps only those in a trusted domain (`--trusted-domain`, default `sivacor.org`). Without that restriction, a forged TRO with a key for `someone@attacker.org` could be "confirmed" by the attacker's own domain.
+2. For each address, it tries the [Web Key Directory (WKD)](https://datatracker.ietf.org/doc/draft-koch-openpgp-webkey-service/) of the domain (the domain publishes its own keys on its web server, so only whoever controls `sivacor.org` can put a key there), then [keys.openpgp.org](https://keys.openpgp.org/about), which serves a key by e-mail only after the owner of the address has confirmed it.
+3. A key is accepted only if it has the fingerprint of the embedded key. The signature is then verified with it (`--keyring <found key> --fingerprint <fingerprint>`), and the summary names where the key was published and for which address.
+
+Key servers that check nothing (such as `keyserver.ubuntu.com`), and lookups by fingerprint (which only return the key you already have), are not used, since they say nothing about who signed.
+
+If no published key is found (no network, a timeout of 30 seconds per lookup, no trusted address, or a different key), the embedded key is used, and the summary says that this shows the TRO is self-consistent, not who signed it, and that the key was not found published. `--no-key-lookup` skips the lookup. The log file records each lookup and its result.
+
+To check against a key you have obtained yourself, pass it with `--keyring` and/or `--fingerprint`; no lookup is done then.
 
 A failed check, a check that could not run (for example, `openssl` missing for the timestamp check), or a missing `tro-utils` is reported in the summary. None of them makes the script fail, so the rest of the SIVACOR Part B is still generated.
 
@@ -28,7 +40,8 @@ A failed check, a check that could not run (for example, `openssl` missing for t
 
 ```bash
 python3 tools/verify_sivacor_tro.py --jsonld <tro.jsonld> [--package <dir>] [--output <file.md>] [--log <file>]
-                                    [--keyring <file>] [--fingerprint <fpr> ...] [--dry-run]
+                                    [--keyring <file>] [--fingerprint <fpr> ...]
+                                    [--trusted-domain <domain> ...] [--no-key-lookup] [--dry-run]
 ```
 
 ### Options
@@ -39,12 +52,15 @@ python3 tools/verify_sivacor_tro.py --jsonld <tro.jsonld> [--package <dir>] [--o
 - `--log <file>` - File for the full output of the three `tro-utils` commands, including the verbose package comparison.
 - `--keyring <file>` - Key file to verify the signature with, instead of the key embedded in the TRO.
 - `--fingerprint <fpr>` - Full fingerprint the signing key must have. Can be given more than once.
+- `--trusted-domain <domain>` - Domain whose e-mail addresses the embedded key is looked up for. Can be given more than once. Default: `sivacor.org`.
+- `--no-key-lookup` - Do not look up the embedded key outside the TRO.
 - `--dry-run` - Print the summary, write nothing.
 
 ## Requirements
 
 - `tro-utils`, pinned in `requirements-sivacor.txt` (0.5.4 or later is needed for `verify-signature`). The version is pinned because `tro-utils` changes often.
-- `openssl` (timestamp check) and `gpg` (signature check) on `PATH`.
+- `openssl` (timestamp check) and `gpg` (signature check and WKD lookup) on `PATH`.
+- Network access to the trusted domain and to `keys.openpgp.org` for the key lookup (optional: without it, the embedded key is used).
 
 ## Outputs
 
@@ -66,7 +82,7 @@ Checked with `tro-utils` 0.5.4 against `tro/tro-6af5a3ec6ea1ea8a51069ee3.jsonld`
 
 - [x] TRO Timestamp confirmed.
 - [x] TRO Signature: confirmed, signed by Admin SIVACOR <admin@sivacor.org> (key `F7DB48539F207AD4612DC408D8BB2071862AFF4A`).
-  - Verified with the key embedded in the TRO: this shows the TRO is self-consistent, not who signed it.
+  - Signing key confirmed: published in the Web Key Directory (WKD) of sivacor.org for `admin@sivacor.org`, with the fingerprint of the key embedded in the TRO.
 - [x] Package contents: (`tro-utils verify-package -v`): Comparing manifest against files in `project/`:
   - arrangement 'arrangement/0' matches package contents of 'project/' ✗
   - arrangement 'arrangement/1' matches package contents of 'project/' ✗

@@ -35,7 +35,7 @@ If `-j` is omitted, the first `*/tro/tro-*.jsonld` file found under the current 
 ### Environment Variables
 
 - `PYTHON` - Python interpreter to use. Defaults to `python3`, falling back to `python` if `python3` is not on `PATH`. The script exits with an error if neither is found, or if `PYTHON` is set to a command that isn't found.
-- `TRO_KEYRING`, `TRO_FINGERPRINT` - If set, the TRO signature is verified with this key file / required fingerprint instead of the key embedded in the TRO.
+- `TRO_KEYRING`, `TRO_FINGERPRINT` - If set, the TRO signature is verified with this key file / required fingerprint. Otherwise the key embedded in the TRO is looked up in the WKD of `sivacor.org` and on keys.openpgp.org, and the embedded key is used only if it is not found there (see [verify_sivacor_tro.py](96-90-verify_sivacor_tro.md)).
 
 ## Outputs
 
