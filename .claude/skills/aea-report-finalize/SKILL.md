@@ -64,6 +64,23 @@ copied verbatim.
   1b/1c and extra work in Steps 3 and 5).
 - **Summary-only** ("just write the summary", "skip verification"): skip
   Step 3, treat tags as final, and say in Step 6 that verification was skipped.
+- **Pre-approver or approver.** Both use this skill. A pre-approver's pass is
+  optional and, when it happens, comes before the approver's. The two runs
+  may use different agents and share no context, so learn what came before
+  from the repo only (Step 1), never from memory or a previous conversation.
+  The steps are the same either way; what changes is the starting point:
+  - **No pre-approval in this round** → draft from scratch.
+  - **Pre-approval in this round** (a commit after the last approval, if any,
+    whose message matches
+    `-i 'pre-?approv'`, e.g. `Preapproved. Ready for approval.` or
+    `Pre-approval of report`) → you are the approver. The SUMMARY and
+    action items already exist: review and correct them against this skill
+    (Steps 3–5b) rather than rewriting from nothing, and keep the
+    pre-approver's wording where it is already right. Rerunning
+    `aea-parse-tags` is safe. In Step 6, list what you changed relative to
+    the pre-approval commit (`git diff <pre-approval sha> -- REPLICATION.md`).
+  A pre-approval is never an approval: it doesn't end the round or count as
+  `LAST_APPROVAL_SHA`.
 
 ## Step 0 — Locate the repo
 
@@ -101,6 +118,9 @@ LAST_APPROVAL_SHA=$(git log --oneline | grep -E '#comment (Approved\. )?Ready to
   round: follow `references/revision-rounds.md` Steps 1b/1c before Step 2.
 - **Approval, nothing after** → finalized. Stop, tell the user, and ask before
   touching anything.
+
+Then look for a pre-approval in the current round (see Modes):
+`git log --oneline -i --grep='pre-\?approv' ${LAST_APPROVAL_SHA:+${LAST_APPROVAL_SHA}..HEAD}`.
 
 ## Step 2 — Draft-readiness and TRO
 
@@ -314,6 +334,8 @@ In plain, natural English, show:
 - the `### Reason for incomplete reproducibility` cross-check, in order: vs.
   Classification (and any `None.` fix), vs. Findings, and **always explicitly**
   vs. the live Jira field (discrepancies as an operator alert);
+- approver after a pre-approval: what you changed relative to the pre-approver's
+  draft, or "no changes";
 - revision rounds: the current ticket if it differs from the repo's, the
   drafted `### Previously`, complete/incomplete calls.
 
