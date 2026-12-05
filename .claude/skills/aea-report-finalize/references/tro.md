@@ -1,6 +1,6 @@
 # TRO deposits — extra checks
 
-Read when Step 2b found a TRO. TRO = JSON-LD in the deposit's `tro/` (SIVACOR
+Read when Step 2 found a TRO. TRO = JSON-LD in the deposit's `tro/` (SIVACOR
 is one source) = a *trusted verification system*, a different box from
 *trusted third party*.
 

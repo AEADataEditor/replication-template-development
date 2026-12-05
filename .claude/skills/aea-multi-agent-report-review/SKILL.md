@@ -62,8 +62,13 @@ artifacts go there unless the user names another place.
    without a yes.
 
 4. **Worker model.** The model is the user's choice. If not given, ask once
-   (AskUserQuestion: sonnet / opus / fable / haiku). Also ask whether workers
-   may start nested sub-agents (default: no; earlier workers never used them).
+   (AskUserQuestion), recommending **opus** first: each worker is the
+   finalize skill's coordinator, drafts the SUMMARY and frames the judgment
+   calls. Offer **sonnet** for summary-only passes or to save tokens; don't
+   offer haiku. This orchestrator's own work is mechanical, so a Sonnet
+   session is fine for it. Also ask whether workers may start nested
+   sub-agents (default: no; if yes, Sonnet, for the read-only Step 3 checks
+   the finalize skill lists).
 
 5. **Snapshots.** For each repo to dispatch:
    `mkdir -p "$SCRATCH/<REPO>" && cp <REPO>/REPLICATION.md "$SCRATCH/<REPO>/REPLICATION.orig.md"`.
