@@ -8,7 +8,7 @@
 
 **Called from other automation scripts:**
 
-- [`28_sivacor_partb.sh`](#help-28_sivacor_partb): [line 73](https://github.com/AEADataEditor/replication-template/blob/master/automations/28_sivacor_partb.sh#L73)
+- [`28_sivacor_partb.sh`](#help-28_sivacor_partb): [line 76](https://github.com/AEADataEditor/replication-template/blob/master/automations/28_sivacor_partb.sh#L76)
 :::
 <!-- END pipeline-callers -->
 

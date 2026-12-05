@@ -90,6 +90,15 @@ def make_tro():
     return {"@graph": [root]}
 
 
+class LatexFigureSuffixTest(unittest.TestCase):
+    def test_tikz_and_pgf_count_as_figures(self):
+        diff = {"added": ["floats/figure4a.tikz", "floats/fig.PGF", "floats/table2.tex"], "changed": []}
+        groups = gsi.classify_by_suffix(diff)
+        self.assertEqual(groups["figures"], {"tikz": ["floats/figure4a.tikz"], "pgf": ["floats/fig.PGF"]})
+        self.assertEqual(groups["tables"], {"tex": ["floats/table2.tex"]})
+        self.assertEqual(groups["other_new"], [])
+
+
 class FindingsTest(unittest.TestCase):
     def setUp(self):
         self.summary = gsi.extract_tro_summary(make_tro())

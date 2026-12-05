@@ -12,6 +12,8 @@
 # notify the Jira ticket that it is waiting there. The Part B findings start
 # with the integrity checks of the TRO (tools/verify_sivacor_tro.py), which
 # need tro-utils: in CI it is installed from requirements-sivacor.txt if missing.
+# It also writes the standalone SIVACOR mini-report generated/SIVACOR-report.md
+# (tools/generate_sivacor_report.py); a failure there is not fatal.
 #
 # Usage:
 #   28_sivacor_partb.sh [pipeline-name]
@@ -27,6 +29,7 @@ _pipeline="${1:-}"
 
 partb=REPLICATION-PartB.md
 generated_partb=generated/REPLICATION-PartB-SIVACOR.md
+generated_report=generated/SIVACOR-report.md
 generated_snippets=(
   generated/sivacor-partb-computing-environment.md
   generated/sivacor-partb-replication-steps.md
@@ -74,6 +77,13 @@ if ! ./automations/18_summarize_sivacor.sh -j "$jsonld"
 then
   echo "28_sivacor_partb: generating the SIVACOR Part B failed"
   exit 1
+fi
+
+if "${PYTHON:-python3}" tools/generate_sivacor_report.py --output "$generated_report"
+then
+  generated_snippets+=("$generated_report")
+else
+  echo "28_sivacor_partb: generating the SIVACOR mini-report failed, continuing without it"
 fi
 
 if [ "$partb_modified" -eq 0 ]

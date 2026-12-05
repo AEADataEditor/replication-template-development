@@ -47,6 +47,8 @@ TRUSTED_VERIFICATION_LINE = (
 FIGURE_SUFFIXES = (
     "pdf", "png", "jpg", "jpeg", "gif", "svg", "eps", "ps",
     "tif", "tiff", "emf", "wmf", "gph",
+    # LaTeX graphics code (TikZ/PGF), typically \input into the manuscript as figures
+    "tikz", "pgf",
 )
 TABLE_SUFFIXES = (
     "tex", "xlsx", "xls", "csv", "txt", "docx", "doc", "rtf",

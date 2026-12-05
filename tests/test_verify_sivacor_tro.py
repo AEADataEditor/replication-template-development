@@ -56,6 +56,62 @@ def fake_run(outputs):
     return run
 
 
+class KeyLookupTest(unittest.TestCase):
+    FPR = "F7DB48539F207AD4612DC408D8BB2071862AFF4A"
+
+    def lookup(self, wkd=None, koo=None, emails=("admin@sivacor.org",), tro_email="admin@sivacor.org"):
+        with tempfile.TemporaryDirectory() as workdir, \
+                mock.patch.object(vst.shutil, "which", return_value="/usr/bin/gpg"), \
+                mock.patch.object(vst, "embedded_key_info", return_value=("KEY", tro_email)), \
+                mock.patch.object(vst, "key_fingerprints_and_emails", return_value=([self.FPR], list(emails))), \
+                mock.patch.object(vst, "wkd_keyring", return_value=wkd) as wkd_mock, \
+                mock.patch.object(vst, "koo_keyring", return_value=koo) as koo_mock, \
+                mock.patch.object(vst, "run", return_value=(0, "")):
+            found, log = vst.lookup_key("tro.jsonld", workdir)
+            return found, log, wkd_mock, koo_mock
+
+    def test_trusted_emails_filters_and_dedupes(self):
+        self.assertEqual(vst.trusted_emails(
+            ["Admin@SIVACOR.org", None, "x@attacker.org", "admin@sivacor.org", "editors@sivacor.org"],
+            ["sivacor.org"]), ["admin@sivacor.org", "editors@sivacor.org"])
+
+    def test_wkd_first(self):
+        found, log, _, koo = self.lookup(wkd="/w/wkd-key.asc", koo="/w/koo-key.asc")
+        self.assertEqual(found["source"], "the Web Key Directory (WKD) of sivacor.org")
+        self.assertEqual((found["keyring"], found["fingerprint"], found["email"]),
+                         ("/w/wkd-key.asc", self.FPR, "admin@sivacor.org"))
+        koo.assert_not_called()
+        self.assertIn("found, fingerprint matches", log)
+
+    def test_keys_openpgp_org_second(self):
+        found, _, _, _ = self.lookup(koo="/w/koo-key.asc")
+        self.assertTrue(found["source"].startswith("keys.openpgp.org"))
+
+    def test_untrusted_domain_is_not_looked_up(self):
+        found, log, wkd, koo = self.lookup(emails=("x@attacker.org",), tro_email="x@attacker.org",
+                                           wkd="/w/wkd-key.asc")
+        self.assertIsNone(found)
+        wkd.assert_not_called()
+        koo.assert_not_called()
+        self.assertIn("none", log)
+
+    def test_no_embedded_key(self):
+        with mock.patch.object(vst.shutil, "which", return_value="/usr/bin/gpg"), \
+                mock.patch.object(vst, "embedded_key_info", return_value=(None, None)):
+            found, log = vst.lookup_key("tro.jsonld", "/nonexistent")
+        self.assertIsNone(found)
+        self.assertIn("no public key embedded", log)
+
+    def test_embedded_key_info_reads_tro(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            path = os.path.join(tmp, "tro.jsonld")
+            with open(path, "w") as fh:
+                json.dump({"@graph": [{"trov:wasAssembledBy": {
+                    "trov:publicKey": "-----BEGIN PGP PUBLIC KEY BLOCK-----", "schema:email": "admin@sivacor.org"}}]}, fh)
+            self.assertEqual(vst.embedded_key_info(path),
+                             ("-----BEGIN PGP PUBLIC KEY BLOCK-----", "admin@sivacor.org"))
+
+
 class VerifyTest(unittest.TestCase):
     def run_main(self, outputs, extra=()):
         with Deposit() as dep, \
@@ -92,14 +148,47 @@ class VerifyTest(unittest.TestCase):
         self.assertTrue(cmds[2][-1].endswith("project"))
 
     def test_keyring_replaces_embedded_key(self):
-        _, md, _, run, _ = self.run_main({
-            "verify-timestamp": (0, TS_OK), "verify-signature": (0, SIG_OK), "verify-package": (0, PKG_OK)},
-            extra=["--keyring", "k.asc", "--fingerprint", "ABC"])
+        with mock.patch.object(vst, "lookup_key") as lookup:
+            _, md, _, run, _ = self.run_main({
+                "verify-timestamp": (0, TS_OK), "verify-signature": (0, SIG_OK), "verify-package": (0, PKG_OK)},
+                extra=["--keyring", "k.asc", "--fingerprint", "ABC"])
+        lookup.assert_not_called()
         sig_cmd = run.call_args_list[1].args[0]
         self.assertNotIn("--use-embedded-key", sig_cmd)
         self.assertIn("k.asc", sig_cmd)
         self.assertIn("ABC", sig_cmd)
         self.assertNotIn("self-consistent", md)
+
+    def test_published_key_is_used_and_named(self):
+        found = {"keyring": "/tmp/w/wkd-key.asc", "fingerprint": "F7DB48539F207AD4612DC408D8BB2071862AFF4A",
+                 "source": "the Web Key Directory (WKD) of sivacor.org", "email": "admin@sivacor.org"}
+        with mock.patch.object(vst, "lookup_key", return_value=(found, "lookup log")):
+            _, md, log, run, _ = self.run_main({
+                "verify-timestamp": (0, TS_OK), "verify-signature": (0, SIG_OK), "verify-package": (0, PKG_OK)})
+        sig_cmd = run.call_args_list[1].args[0]
+        self.assertNotIn("--use-embedded-key", sig_cmd)
+        self.assertEqual(sig_cmd[2:6], ["--keyring", found["keyring"], "--fingerprint", found["fingerprint"]])
+        self.assertIn("  - Signing key confirmed: published in the Web Key Directory (WKD) of sivacor.org"
+                      " for `admin@sivacor.org`", md)
+        self.assertNotIn("self-consistent", md)
+        self.assertIn("$ key lookup (WKD, keys.openpgp.org)\nlookup log", log)
+
+    def test_key_not_found_falls_back_to_embedded_key(self):
+        with mock.patch.object(vst, "lookup_key", return_value=(None, "not found")):
+            _, md, _, run, _ = self.run_main({
+                "verify-timestamp": (0, TS_OK), "verify-signature": (0, SIG_OK), "verify-package": (0, PKG_OK)})
+        self.assertIn("--use-embedded-key", run.call_args_list[1].args[0])
+        self.assertIn("self-consistent, not who signed it.", md)
+        self.assertIn("The key was not found published for a trusted address", md)
+
+    def test_no_key_lookup(self):
+        with mock.patch.object(vst, "lookup_key") as lookup:
+            _, md, _, run, _ = self.run_main({
+                "verify-timestamp": (0, TS_OK), "verify-signature": (0, SIG_OK), "verify-package": (0, PKG_OK)},
+                extra=["--no-key-lookup"])
+        lookup.assert_not_called()
+        self.assertIn("--use-embedded-key", run.call_args_list[1].args[0])
+        self.assertNotIn("not found published", md)
 
     def test_failures_are_reported_not_raised(self):
         rc, md, _, _, _ = self.run_main({

@@ -105,7 +105,7 @@ Generates only the Markdown block to insert into "Findings":
 - Compares arrangement 0 with the highest available arrangement
 - Summarizes new, removed, and modified file counts
 - Counts figures and tables created or modified, per file suffix, in any directory (suffixes matched case-insensitively):
-  - figures: `pdf png jpg jpeg gif svg eps ps tif tiff emf wmf gph`
+  - figures: `pdf png jpg jpeg gif svg eps ps tif tiff emf wmf gph tikz pgf` (`tikz` and `pgf` are LaTeX graphics code, typically included as figures)
   - tables: `tex xlsx xls csv txt docx doc rtf`
 
   The lists are not exhaustive; the report labels the counts "(based on file suffixes)". Other new files are counted together.
