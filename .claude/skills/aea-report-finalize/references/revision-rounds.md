@@ -48,9 +48,17 @@ and 5.
   `## Findings`).
 - The prior `## SUMMARY` will look inconsistent with this round's findings
   (untouched between rounds); not itself a finding.
-- Each **incomplete** item must have a fresh `[REQUIRED]`/`[SUGGESTED]` tag in
-  the current draft; add one from the baseline text if the RA didn't (LDI 12
-  rule, not judgment). Keep a one-line reason per item for Step 5.
+- **Tags in the body** (LDI 12 rule, not judgment): every baseline item that
+  appears in the body becomes `> [We REQUESTED]` / `> [We SUGGESTED]`. A fresh
+  `[REQUIRED]`/`[SUGGESTED]` tag goes in the body **only** for an item that is
+  still not addressed (next to its `[We REQUESTED]` line, with a one-line
+  status) or for a new issue found this round. RAs and pre-approvers usually
+  do the conversion but miss the fresh tags, so check every unresolved item
+  and every new finding for one; add it from the baseline/library text.
+- The generated Action Items lists hold only fresh tags. Old items in
+  `[We REQUESTED]` form, ticked or not, belong in `### Previously`, never in
+  the Action Items lists; if a draft put them there, move them and rebuild the
+  lists with `aea-parse-tags`. Keep a one-line reason per item for Step 5.
 
 ## Step 5 differences
 

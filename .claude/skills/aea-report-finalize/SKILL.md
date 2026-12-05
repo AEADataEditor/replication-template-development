@@ -94,6 +94,11 @@ command -v aea-parse-tags && pip show aea-editor-scripts | grep -i '^version'
 - `aea-parse-tags` missing → stop and tell the user; don't substitute another
   tool. Older than 0.3.73 → tell the user to upgrade editor-scripts (Step 4
   relies on it), then continue.
+- Repo tooling stale (e.g. `tools/resolve_project_id.sh` missing, or a
+  `tools/jira_get_info.py` option this skill uses is unknown) → update it in
+  place first: `update_repo_tools.sh` (editor-scripts) or
+  `bash tools/update_tools.sh`, which make a local `[skip ci] Update of tools`
+  commit. Never call tools from another checkout by absolute path.
 
 **The deposit dir is a partial copy.** `.gitignore` excludes data-like
 extensions (`*.dta`, `*.csv`, `*.txt`, ~100 more), so absence from the tree is
@@ -235,13 +240,17 @@ don't re-implement any of it.
 - **Marker missing**: revision round, or a deposit checklist already
   consolidated (by a pre-approver or the RA) → put `-----action items go
   here------` in `### Action Items (openICPSR)` **in place of** any existing
-  `- [ ]` lines (before the `>` blocks) and rerun, without asking. Never
+  `- [ ]` lines (before the `>` blocks), delete the `- [ ]` lines in
+  `### Action Items (manuscript)` too, and rerun, without asking. Never
   append the marker after an existing checklist: the tool reads those lines
-  as tags and duplicates them. Otherwise ask: restore, or
+  as tags and duplicates them. Clear both lists before **every** rerun: the
+  tool skips tags already in the manuscript list, so a `both` tag would
+  silently drop out of the deposit list. Otherwise ask: restore, or
   `aea-parse-tags force`. Never force on your own.
 - Report the deposit/manuscript tag counts it prints.
 - **Spot-check routing**: nothing manuscript-only in the deposit list or vice
-  versa. An unmarked custom tag lands in deposit/lowest; if wrong, add the
+  versa (data-citation and IRB tags often lack `{{ METADATA m }}`). An
+  unmarked tag lands in deposit/lowest; if wrong, add the
   marker to the tag line and rerun rather than hand-reordering.
 - **Leftover singular wording** (after the last run; a rerun discards these
   edits): the tool fixes only "this dataset"-type phrasing. If another `- [ ]`
