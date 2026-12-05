@@ -57,6 +57,11 @@ Bash wrapper for generating `generated/REPLICATION-PartB-SIVACOR.md` from a subm
 
 **Links:** [Source](https://github.com/aeaDataEditor/replication-template/blob/master/tools/generate_sivacor_partb.sh) | [Help](repository/96-90-generate_sivacor_partb.md)
 
+### generate_sivacor_report.py
+Python script that assembles a standalone SIVACOR mini-report, `generated/SIVACOR-report.md`, from `template/SIVACOR_report.md`, the manuscript title in the report, and the SIVACOR snippets in `generated/`, with the caveats for TRO-based checks.
+
+**Links:** [Source](https://github.com/aeaDataEditor/replication-template/blob/master/tools/generate_sivacor_report.py) | [Help](repository/96-90-generate_sivacor_report.md)
+
 ### verify_sivacor_tro.py
 Python script that verifies the integrity of a SIVACOR TRO and its package with `tro-utils verify-timestamp`, `verify-signature` and `verify-package -v`, and writes a Markdown summary that starts the SIVACOR Part B findings.
 
