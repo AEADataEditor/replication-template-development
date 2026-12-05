@@ -232,10 +232,13 @@ above the fixed blockquotes) is documented at
 <https://aeadataeditor.github.io/editor-scripts/> (`aea-parse-tags` page);
 don't re-implement any of it.
 
-- **Marker missing**: revision round → re-insert `-----action items go
-  here------` at the end of `### Action Items (openICPSR)` and rerun, without
-  asking. Otherwise ask: restore, or `aea-parse-tags force`. Never force on
-  your own.
+- **Marker missing**: revision round, or a deposit checklist already
+  consolidated (by a pre-approver or the RA) → put `-----action items go
+  here------` in `### Action Items (openICPSR)` **in place of** any existing
+  `- [ ]` lines (before the `>` blocks) and rerun, without asking. Never
+  append the marker after an existing checklist: the tool reads those lines
+  as tags and duplicates them. Otherwise ask: restore, or
+  `aea-parse-tags force`. Never force on your own.
 - Report the deposit/manuscript tag counts it prints.
 - **Spot-check routing**: nothing manuscript-only in the deposit list or vice
   versa. An unmarked custom tag lands in deposit/lowest; if wrong, add the
@@ -286,9 +289,10 @@ No meta-commentary, hedging or checklist restatement; in doubt, cut. Write into
 ## Step 5b — Verbatim and style self-check
 
 1. Every non-custom `[REQUIRED]`/`[SUGGESTED]` line occurs character for
-   character in the library (`grep -F -c -- "<tag text>"
-   sample-language-report.md`); 0 → replace with library text or reformat as a
-   custom tag. Exempt: the checklist lines rewritten in Step 4 (check their
+   character in the library or the template (`grep -F -c -- "<tag text>"
+   sample-language-report.md template/original-REPLICATION.md`; the template
+   holds tags the library lacks, such as the openICPSR metadata ones); 0 →
+   replace with library text or reformat as a custom tag. Exempt: the checklist lines rewritten in Step 4 (check their
    narrative tags instead).
 2. The decision sentence is in "Decisions"; the last line matches the template.
 3. The SUMMARY names categories only.

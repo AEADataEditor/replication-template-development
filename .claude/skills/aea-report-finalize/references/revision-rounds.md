@@ -57,14 +57,19 @@ and 5.
 1. **Opening**: "Thank you for your revised replication package."
 2. **Replace the old `## SUMMARY` entirely**; keep the fixed closing sentence
    verbatim (SKILL.md Step 5.5).
-3. **Add `### Previously`** after the `### Action Items` subsections, before
-   the general body:
-   - `#### Incomplete` — each item as `> [We REQUESTED] <original text>` or
-     `> [We SUGGESTED] <original text>`, then one sentence on why it's not
-     done.
-   - `#### Complete` — same conversion, then one sentence starting `Done: `.
+3. **`### Previously`** goes after the `### Action Items` subsections, before
+   the general body (format from LDI 12, "An example"). The RA often writes
+   it already; check it rather than rewriting it:
+   - `#### Unresolved`: each item as `> [We REQUESTED] <original text>` or
+     `> [We SUGGESTED] <original text>`, then `- Not done.` with a short
+     reason.
+   - `#### Resolved`: same conversion, then `- Done.` with what changed.
+   - One `### Previously` for both manuscript and deposit items. Every
+     baseline `[REQUIRED]`/`[SUGGESTED]` item appears once (an item raised in
+     both baseline lists is listed once).
 
-   Source original text from the Step 1c baseline, not memory.
+   Source original text from the Step 1c baseline, not memory. Write the
+   reasons in natural, everyday English.
 
 Notes: missing `-----action items go here------` marker is expected (prior
 round consumed it); Step 4 restores it. Run `aea-parse-tags` before writing
