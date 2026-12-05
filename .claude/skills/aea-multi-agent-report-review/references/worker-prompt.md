@@ -30,7 +30,7 @@ The skill tells you to ask via AskUserQuestion. Do not ask. Instead:
   normalization, `None.` vs Classification fix, standard tag for a scan hit,
   setup-program tag trio, `aea-parse-tags` run, singular→plural rewrites of
   consolidated lines, `{{ }}` stripping, verbatim fixes from Step 5b) and draft
-  the SUMMARY.
+  the SUMMARY in natural, everyday English (the skill's "Writing style").
 - Everything else the skill would ask about becomes a numbered decision
   (D1, D2, …) in your report, each with: question, evidence (file:line,
   quotes, counts), options, and your recommendation listed first.
@@ -80,13 +80,13 @@ Status: finished | stopped at Step N (reason)
 Ticket / MC number / title; R&R override applies? (yes/no, why)
 Decision sentence used (and which decisions it depends on)
 
-## Gates (Steps 0, 1, 2, 2b)
+## Gates (Steps 0, 1, 2)
 ## Step 5b result
 ## Drafted SUMMARY (verbatim, as written into REPLICATION.md)
 ## Consolidated Action Items (counts from aea-parse-tags, then both lists)
 ## Lines rewritten for grammar (before → after, or "none")
 ## Step 3: fixed automatically / checks with no finding / annotations quoted
-## TRO / SIVACOR (Step 2b)
+## TRO / SIVACOR (Step 2)
 ## Reason for incomplete reproducibility cross-check (vs Classification, vs Findings, vs live Jira)
 ## Decisions needed
 - D1 – <short title>. Question. Evidence. Options (recommended first).
