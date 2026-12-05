@@ -64,6 +64,23 @@ copied verbatim.
   1b/1c and extra work in Steps 3 and 5).
 - **Summary-only** ("just write the summary", "skip verification"): skip
   Step 3, treat tags as final, and say in Step 6 that verification was skipped.
+- **Pre-approver or approver.** Both use this skill. A pre-approver's pass is
+  optional and, when it happens, comes before the approver's. The two runs
+  may use different agents and share no context, so learn what came before
+  from the repo only (Step 1), never from memory or a previous conversation.
+  The steps are the same either way; what changes is the starting point:
+  - **No pre-approval in this round** → draft from scratch.
+  - **Pre-approval in this round** (a commit after the last approval, if any,
+    whose message matches
+    `-i 'pre-?approv'`, e.g. `Preapproved. Ready for approval.` or
+    `Pre-approval of report`) → you are the approver. The SUMMARY and
+    action items already exist: review and correct them against this skill
+    (Steps 3–5b) rather than rewriting from nothing, and keep the
+    pre-approver's wording where it is already right. Rerunning
+    `aea-parse-tags` is safe. In Step 6, list what you changed relative to
+    the pre-approval commit (`git diff <pre-approval sha> -- REPLICATION.md`).
+  A pre-approval is never an approval: it doesn't end the round or count as
+  `LAST_APPROVAL_SHA`.
 
 ## Step 0 — Locate the repo
 
@@ -77,6 +94,11 @@ command -v aea-parse-tags && pip show aea-editor-scripts | grep -i '^version'
 - `aea-parse-tags` missing → stop and tell the user; don't substitute another
   tool. Older than 0.3.73 → tell the user to upgrade editor-scripts (Step 4
   relies on it), then continue.
+- Repo tooling stale (e.g. `tools/resolve_project_id.sh` missing, or a
+  `tools/jira_get_info.py` option this skill uses is unknown) → update it in
+  place first: `update_repo_tools.sh` (editor-scripts) or
+  `bash tools/update_tools.sh`, which make a local `[skip ci] Update of tools`
+  commit. Never call tools from another checkout by absolute path.
 
 **The deposit dir is a partial copy.** `.gitignore` excludes data-like
 extensions (`*.dta`, `*.csv`, `*.txt`, ~100 more), so absence from the tree is
@@ -101,6 +123,9 @@ LAST_APPROVAL_SHA=$(git log --oneline | grep -E '#comment (Approved\. )?Ready to
   round: follow `references/revision-rounds.md` Steps 1b/1c before Step 2.
 - **Approval, nothing after** → finalized. Stop, tell the user, and ask before
   touching anything.
+
+Then look for a pre-approval in the current round (see Modes):
+`git log --oneline -i --grep='pre-\?approv' ${LAST_APPROVAL_SHA:+${LAST_APPROVAL_SHA}..HEAD}`.
 
 ## Step 2 — Draft-readiness and TRO
 
@@ -212,13 +237,20 @@ above the fixed blockquotes) is documented at
 <https://aeadataeditor.github.io/editor-scripts/> (`aea-parse-tags` page);
 don't re-implement any of it.
 
-- **Marker missing**: revision round → re-insert `-----action items go
-  here------` at the end of `### Action Items (openICPSR)` and rerun, without
-  asking. Otherwise ask: restore, or `aea-parse-tags force`. Never force on
-  your own.
+- **Marker missing**: revision round, or a deposit checklist already
+  consolidated (by a pre-approver or the RA) → put `-----action items go
+  here------` in `### Action Items (openICPSR)` **in place of** any existing
+  `- [ ]` lines (before the `>` blocks), delete the `- [ ]` lines in
+  `### Action Items (manuscript)` too, and rerun, without asking. Never
+  append the marker after an existing checklist: the tool reads those lines
+  as tags and duplicates them. Clear both lists before **every** rerun: the
+  tool skips tags already in the manuscript list, so a `both` tag would
+  silently drop out of the deposit list. Otherwise ask: restore, or
+  `aea-parse-tags force`. Never force on your own.
 - Report the deposit/manuscript tag counts it prints.
 - **Spot-check routing**: nothing manuscript-only in the deposit list or vice
-  versa. An unmarked custom tag lands in deposit/lowest; if wrong, add the
+  versa (data-citation and IRB tags often lack `{{ METADATA m }}`). An
+  unmarked tag lands in deposit/lowest; if wrong, add the
   marker to the tag line and rerun rather than hand-reordering.
 - **Leftover singular wording** (after the last run; a rerun discards these
   edits): the tool fixes only "this dataset"-type phrasing. If another `- [ ]`
@@ -266,9 +298,10 @@ No meta-commentary, hedging or checklist restatement; in doubt, cut. Write into
 ## Step 5b — Verbatim and style self-check
 
 1. Every non-custom `[REQUIRED]`/`[SUGGESTED]` line occurs character for
-   character in the library (`grep -F -c -- "<tag text>"
-   sample-language-report.md`); 0 → replace with library text or reformat as a
-   custom tag. Exempt: the checklist lines rewritten in Step 4 (check their
+   character in the library or the template (`grep -F -c -- "<tag text>"
+   sample-language-report.md template/original-REPLICATION.md`; the template
+   holds tags the library lacks, such as the openICPSR metadata ones); 0 →
+   replace with library text or reformat as a custom tag. Exempt: the checklist lines rewritten in Step 4 (check their
    narrative tags instead).
 2. The decision sentence is in "Decisions"; the last line matches the template.
 3. The SUMMARY names categories only.
@@ -314,6 +347,8 @@ In plain, natural English, show:
 - the `### Reason for incomplete reproducibility` cross-check, in order: vs.
   Classification (and any `None.` fix), vs. Findings, and **always explicitly**
   vs. the live Jira field (discrepancies as an operator alert);
+- approver after a pre-approval: what you changed relative to the pre-approver's
+  draft, or "no changes";
 - revision rounds: the current ticket if it differs from the repo's, the
   drafted `### Previously`, complete/incomplete calls.
 

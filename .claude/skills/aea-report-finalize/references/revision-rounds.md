@@ -48,23 +48,36 @@ and 5.
   `## Findings`).
 - The prior `## SUMMARY` will look inconsistent with this round's findings
   (untouched between rounds); not itself a finding.
-- Each **incomplete** item must have a fresh `[REQUIRED]`/`[SUGGESTED]` tag in
-  the current draft; add one from the baseline text if the RA didn't (LDI 12
-  rule, not judgment). Keep a one-line reason per item for Step 5.
+- **Tags in the body** (LDI 12 rule, not judgment): every baseline item that
+  appears in the body becomes `> [We REQUESTED]` / `> [We SUGGESTED]`. A fresh
+  `[REQUIRED]`/`[SUGGESTED]` tag goes in the body **only** for an item that is
+  still not addressed (next to its `[We REQUESTED]` line, with a one-line
+  status) or for a new issue found this round. RAs and pre-approvers usually
+  do the conversion but miss the fresh tags, so check every unresolved item
+  and every new finding for one; add it from the baseline/library text.
+- The generated Action Items lists hold only fresh tags. Old items in
+  `[We REQUESTED]` form, ticked or not, belong in `### Previously`, never in
+  the Action Items lists; if a draft put them there, move them and rebuild the
+  lists with `aea-parse-tags`. Keep a one-line reason per item for Step 5.
 
 ## Step 5 differences
 
 1. **Opening**: "Thank you for your revised replication package."
 2. **Replace the old `## SUMMARY` entirely**; keep the fixed closing sentence
    verbatim (SKILL.md Step 5.5).
-3. **Add `### Previously`** after the `### Action Items` subsections, before
-   the general body:
-   - `#### Incomplete` — each item as `> [We REQUESTED] <original text>` or
-     `> [We SUGGESTED] <original text>`, then one sentence on why it's not
-     done.
-   - `#### Complete` — same conversion, then one sentence starting `Done: `.
+3. **`### Previously`** goes after the `### Action Items` subsections, before
+   the general body (format from LDI 12, "An example"). The RA often writes
+   it already; check it rather than rewriting it:
+   - `#### Unresolved`: each item as `> [We REQUESTED] <original text>` or
+     `> [We SUGGESTED] <original text>`, then `- Not done.` with a short
+     reason.
+   - `#### Resolved`: same conversion, then `- Done.` with what changed.
+   - One `### Previously` for both manuscript and deposit items. Every
+     baseline `[REQUIRED]`/`[SUGGESTED]` item appears once (an item raised in
+     both baseline lists is listed once).
 
-   Source original text from the Step 1c baseline, not memory.
+   Source original text from the Step 1c baseline, not memory. Write the
+   reasons in natural, everyday English.
 
 Notes: missing `-----action items go here------` marker is expected (prior
 round consumed it); Step 4 restores it. Run `aea-parse-tags` before writing
