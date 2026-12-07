@@ -73,6 +73,10 @@ Two calls, both to `jira_add_comment.py`, wrapped in a `jira_notify` shell funct
 
 The stop notification runs from a `trap` on `EXIT` and `TERM` so it also fires when the job fails or is killed at the wall clock limit (reported as exit code 143). `--exit-code` is what turns "completed" into "failed", so a single call covers both outcomes. The final `exit $?` in the template makes the last command's status the job's status.
 
+Limitation: bash runs the trap only after the running command exits. If that command ignores SIGTERM, Slurm's follow-up SIGKILL (about 30 seconds later) also ends the script, and no stop notification is posted for a job killed at the time limit or by `scancel`.
+
+Always submit the script with `sbatch`. Never run it, or any part of it, on the login node.
+
 Both calls pass `--partb`, which redirects the comment from the main ticket to its Part B sub-task, and `--slurm`, which folds the job ID, job name and submit directory into the status line itself, e.g. `✅ SLURM job 590340 main.do completed (directory: /path/to/submit/dir)`.
 
 (ticket)=
