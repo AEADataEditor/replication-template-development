@@ -54,6 +54,16 @@ JIRA-related parameters, can usually be left as-is:
 | `TOOLS_DIR=` | Where `tools/` is, as seen from the compute node. Defaults to `$SLURM_SUBMIT_DIR/tools` |
 | The "Command(s) to run" block | Comment out the examples you do not need (Stata, Matlab, R) |
 
+### Stata on BioHPC/ECCO
+
+Stata runs natively on the compute nodes and is found through environment modules (Docker must not be used inside Slurm jobs). The module files come from [biohpc-modules](https://github.com/labordynamicsinstitute/biohpc-modules) and need a one-time setup per user, as described in the [ECCO notes](https://labordynamicsinstitute.github.io/ecco-notes/docs/biohpc/software.html#custommodules):
+
+```bash
+git clone https://github.com/labordynamicsinstitute/biohpc-modules $HOME/privatemodules
+```
+
+The template then does `module load use.own` and `module load stata/18` before calling `stata-mp`. Use `module load use.own && module avail stata` to see which versions exist.
+
 ## Jira notifications
 
 Two calls, both to `jira_add_comment.py`, wrapped in a `jira_notify` shell function so that the common options appear once:
