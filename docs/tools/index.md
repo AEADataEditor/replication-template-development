@@ -118,10 +118,10 @@ Converts standalone LaTeX table files to complete PDF documents with comprehensi
 
 These are usually not used directly, but run by the Pipelines.
 
-### Stata_scan_code/
-Stata do-file (`scan_packages.do`) that scans a deposit for user-written packages. It installs the current [packagesearch](https://github.com/labordynamicsinstitute/Statapackagesearch) package (and its SSC dependencies) at run time, so there is no bundled copy to keep up to date.
+### scan_stata_packages.do
+Stata do-file that scans a deposit for user-written packages. It installs the current [packagesearch](https://github.com/labordynamicsinstitute/Statapackagesearch) package (and its SSC dependencies) at run time, so there is no bundled copy to keep up to date. Run by `automations/10_run_stata_scanner.sh`.
 
-**Links:** [Source](https://github.com/aeaDataEditor/replication-template/tree/master/tools/Stata_scan_code) | [Help](https://github.com/aeaDataEditor/replication-template/tree/master/tools/Stata_scan_code)
+**Links:** [Source](https://github.com/aeaDataEditor/replication-template/blob/master/tools/scan_stata_packages.do) | [Help](../automations/96-92-10_run_stata_scanner.md)
 
 ### check_ipynb_order.py
 Python script that verifies Jupyter notebook code cells were executed in sequential order for reproducibility.
@@ -194,11 +194,6 @@ Parses and summarizes statistical differences from files, extracting numerical v
 Combined pipeline script that handles multiple steps of the openICPSR download process.
 
 **Links:** [Source](https://github.com/aeaDataEditor/replication-template/blob/master/tools/pipeline-steps1-4.sh) | [Help](https://github.com/aeaDataEditor/replication-template/blob/master/tools/pipeline-steps1-4.sh)
-
-### run_scanner.sh
-Runs Stata code scanner on ICPSR directory, reads configuration and executes scanning operations.
-
-**Links:** [Source](https://github.com/aeaDataEditor/replication-template/blob/master/tools/run_scanner.sh) | [Help](https://github.com/aeaDataEditor/replication-template/blob/master/tools/run_scanner.sh)
 
 ### sbatch-shell.sh
 SLURM batch job script template for running Stata jobs on HPC clusters with resource specifications, posting start/stop notifications to the Jira Part B sub-task.
