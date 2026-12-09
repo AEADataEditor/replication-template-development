@@ -468,7 +468,7 @@ error: command distinct unknown
 
 ### Missing computational requirements
 
-> INSTRUCTIONS: If the replication package contains Stata programs run `tools/Stata_scan_code/scan_packages.do`, ensuring that you update the global `codedir` first. If the data is accessible, add any packages not mentioned in the README to the `config.do` and paste the excel output as a table below. If the data is restricted-access and not obtainable in a reasonable amount of time, paste the excel output as a table below.
+> INSTRUCTIONS: If the replication package contains Stata programs run `tools/scan_stata_packages.do` with the deposit directory as its argument (`stata-mp -b do tools/scan_stata_packages.do <directory>`). If the data is accessible, add any packages not mentioned in the README to the `config.do` and paste the excel output as a table below. If the data is restricted-access and not obtainable in a reasonable amount of time, paste the excel output as a table below.
 
 > INSTRUCTIONS: If it turns out that some requirements were not stated/ are incomplete (software, packages, operating system), check the *missing* item(s) in the checklist below; delete lines that are not missing/not relevant. This checklist must stay in the report — checked or unchecked as appropriate — whenever ANY computational requirement is missing; do not replace it with free-text prose instead. If the stated requirements are complete, delete this entire section (checklist and tags alike), and replace with "None".
 
