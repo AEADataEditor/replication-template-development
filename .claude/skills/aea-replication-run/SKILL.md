@@ -21,14 +21,16 @@ The human version of this procedure is the LDI manual:
 (Markdown sources: `https://github.com/labordynamicsinstitute/ldilab-manual/blob/main/<page>.md`).
 Consult it for anything this skill doesn't cover rather than improvising.
 
-> **Running on BioHPC (Cornell; any `cbsu*` host, e.g. the ECCO cluster)?**
-> Read [references/biohpc-slurm.md](references/biohpc-slurm.md) before the
-> first run. There, Docker (`docker1`) and therefore the `stata*` wrappers
-> must not be used inside Slurm jobs; Stata comes from environment modules
-> (`module load use.own; module load stata/18`), runs through
-> `tools/sbatch-shell.sh`, and the agent writes the job script but never
-> submits it. The login node has neither Stata nor Apptainer: don't conclude
-> from it that Stata is missing.
+> **Where to run.** Runs belong on a managed server: **CCSS Cloud** (Windows,
+> remote desktop, native Stata/R/MATLAB/Python) or **BioHPC** (Linux, Slurm,
+> `module load`, Apptainer), never a personal laptop. Before the first run,
+> read [references/computing-environments.md](references/computing-environments.md):
+> it covers assessing the package (languages, stated memory/runtime,
+> restricted data, gitignored `data/`), offering the editor options, and
+> setting up exact software versions for every language. On BioHPC (`cbsu*`
+> hosts, e.g. ECCO) also read [references/biohpc-slurm.md](references/biohpc-slurm.md):
+> no Docker inside Slurm jobs, the agent writes the job script but never
+> submits it, and the login node has neither Stata nor Apptainer.
 
 ## Models
 
@@ -132,8 +134,11 @@ further. Restricted data must never reach git.
 
 ## Run
 
-On BioHPC, see [references/biohpc-slurm.md](references/biohpc-slurm.md)
-instead of this paragraph. Elsewhere, Stata runs through the containerized
+How to run depends on the environment and language; see
+[references/computing-environments.md](references/computing-environments.md)
+(R, MATLAB, Python, shell/Make masters, CCSS Cloud) and, on BioHPC,
+[references/biohpc-slurm.md](references/biohpc-slurm.md). Where Docker is
+available, Stata runs through the containerized
 `stata*` wrappers from editor-scripts
 ([docs](https://aeadataeditor.github.io/editor-scripts/)). Before the first
 containerized run, read
