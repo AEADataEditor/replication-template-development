@@ -285,8 +285,10 @@ Read `sample-language-report.md` (repo root or `template/`), including
    **R&R override**: Jira title starts "Invitation to Review..." or `MCStatus`
    = `RR` → always "**We look forward to reviewing the final replication
    package again after conditional acceptance.**"
-4. Boilerplate notes (e.g. SIVACOR pilot `[NOTE]`) only if they apply. TRO
-   deposit → the "trusted verification system" wording from the library.
+4. Boilerplate notes (e.g. SIVACOR pilot `[NOTE]`) only if they apply.
+   Accepted without a full re-run, and no further round → the "SIVACOR at
+   acceptance" `[!NOTE]`, right after the decision sentence. TRO deposit →
+   the "trusted verification system" wording from the library.
 5. **Last line, verbatim** from `template/original-REPLICATION.md` (after
    `> INSTRUCTION: KEEP the next line AS-IS...`), immediately before
    `### Action Items (manuscript)`. Never drop, paraphrase or fold it into
