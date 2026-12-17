@@ -67,6 +67,7 @@ project:
             - file: tools/repository/96-90-generate_sivacor_partb.md
             - file: tools/repository/96-90-generate_sivacor_report.md
             - file: tools/repository/96-90-verify_sivacor_tro.md
+            - file: tools/repository/96-90-trace_run.md
             - file: tools/repository/96-90-zenodo_get_ci.md
             - file: tools/repository/96-90-sync-codeocean.md
             - file: tools/repository/96-90-sbatch-shell.md
@@ -78,6 +79,8 @@ project:
         - file: automations/96-92-bitbucket-pipelines.md
         - file: 96-93-self-hosted-runner.md
           title: Self-hosted runner
+        - file: 96-94-trace-provider-walkthrough.md
+          title: TRACE run on a provider server
         - title: Automation scripts
           children:
             - file: automations/96-92-00_preliminaries.md
