@@ -44,7 +44,7 @@ The replicator unzips the deposit, exactly as published (for instance, the openI
 
 ### Performance: provisioning (`provision`)
 
-The restricted data folders are **linked** into the package, at the place the code expects them; they are never copied. If the code needs a change to run on this server at all (and only then), the change is made now. The package is recorded again, and so is each restricted folder.
+The restricted data folders are made available to the code at the place it expects them, without copying them out of their protected location (see [Confidential and read-only input folders](#trace-confidential-inputs)). If the code needs a change to run on this server at all (and only then), the change is made now. The package is recorded again, and so is each restricted folder.
 
 *What authors should expect:* the TRO shows each change to their code, file by file, and the report lists it as a required change. A typical one: the number of parallel workers, set for a larger machine than the server. Changes made only for the replicator's convenience are not made.
 
@@ -56,7 +56,7 @@ The authors' main script runs, unattended, from start to finish. Afterwards, the
 
 ### Performance: disclosure avoidance (`redact`)
 
-Before anything leaves the server, the replicator removes what cannot be released: the links to the restricted data, the confidential datasets the code created along the way (for instance participant-level analysis files), and bulky software libraries. A list of candidates is produced, reviewed by the replicator, and only then applied. Logs are read for printed confidential values. The result is the last arrangement: the releasable package only.
+Before anything leaves the server, the replicator removes what cannot be released: the restricted data made available to the run, the confidential datasets the code created along the way (for instance participant-level analysis files), and bulky software libraries. A list of candidates is produced, reviewed by the replicator, and only then applied. Logs are read for printed confidential values. The result is the last arrangement: the releasable package only.
 
 *What authors should expect:* the released package contains their code, their non-confidential files, and the outputs (tables, figures, logs). It does not contain restricted data, nor intermediate datasets built from them.
 
@@ -65,6 +65,16 @@ Before anything leaves the server, the replicator removes what cannot be release
 The three performances are added to the TRO, the releasable package is zipped and checked against the last arrangement, and both are carried off the server. On another computer, the replicator signs the TRO with their key, and an independent time-stamp service certifies when. The TRO, its signature, its timestamp and the package go into one archive.
 
 *What authors should expect:* the signed archive is what the Data Editor's report refers to. Signing happens off the server, so the signing key never sits next to the restricted data.
+
+(trace-confidential-inputs)=
+## Confidential and read-only input folders
+
+Restricted inputs typically sit in a protected location on the provider's server, often read-only for the replicator. A few principles hold whatever the server:
+
+- **Do not copy them.** Copies multiply the places confidential data live, and must be tracked and deleted. Make the folders available to the code where it expects them, by whatever means the environment offers and the provider allows (a link, a mount, a path set in the code's configuration).
+- **Record them separately.** Each restricted folder is its own arrangement, before and after each step, even if the tools would not see it as part of the package. The TRO then shows exactly which restricted inputs the run used, without ever including them in the package.
+- **Check that they did not change.** Inputs should be read, not written. Comparing a folder's arrangement before and after the run shows whether the code wrote into it; a read-only location also prevents it outright. Code that writes outputs next to its inputs needs those outputs redirected, which is a required change.
+- **Never release them.** Whatever made the folders available is removed before the last arrangement; only the package and its non-confidential outputs leave the server.
 
 (trace-hashes)=
 ## Hashes, and why two kinds

@@ -53,7 +53,7 @@ Python script for extracting computing environment, timing information, and SIVA
 **Links:** [Source](https://github.com/aeaDataEditor/replication-template/blob/master/tools/get_sivacor_info.py) | [Help](repository/96-90-get_sivacor_info.md)
 
 ### trace_run.sh
-Bash script that runs a replication package on a data provider's server, with restricted inputs linked in, and records the run as a TRACE Transparent Research Object (TRO) with tro-utils: one arrangement per restricted folder at each step, HMAC-SHA256 hashes, and signing on another computer.
+Bash script that runs a replication package on a data provider's server, with restricted inputs made available without copying them, and records the run as a TRACE Transparent Research Object (TRO) with tro-utils: one arrangement per restricted folder at each step, HMAC-SHA256 hashes, and signing on another computer.
 
 **Links:** [Source](https://github.com/aeaDataEditor/replication-template/blob/master/tools/trace_run.sh) | [Help](repository/96-90-trace_run.md)
 
