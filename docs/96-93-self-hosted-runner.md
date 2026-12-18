@@ -30,7 +30,7 @@ Atlassian recommends turning swap off (`vm.swappiness = 1`) on runner hosts, bec
 
 ## 2. Make the LLM server reachable from containers
 
-Step containers cannot use `localhost` to reach the host. the server has to listen on an address they can reach. Start `llama-server` with `--host 0.0.0.0` (and `--port 11434`, the port the pipeline tries by default), or, for a server in Docker, publish the port on all interfaces:
+Step containers cannot use `localhost` to reach the host. The server has to listen on an address they can reach. Start `llama-server` with `--host 0.0.0.0` (and `--port 11434`, the port the pipeline tries by default), or, for a server in Docker, publish the port on all interfaces:
 
 - **Server in Docker**: for example `ports: ["11434:11434"]` in `docker-compose.yml` (not `127.0.0.1:11434:11434`).
 - **Server as a system service**: set its listen address to `0.0.0.0` in its unit file or options, then restart it.
@@ -99,7 +99,7 @@ The runner's status in **Workspace runners** should change to **Online**.
 3. In the repository, go to **Pipelines > Run pipeline**, pick the branch, choose **custom: p-pii-checker**, and set `jiraticket` (leave `PiiModel` and `PiiCheckerRef` at their defaults).
 4. Check that:
    - the step ran on the self-hosted runner (the step details name the runner; `docker ps` on the machine shows a `python:3.12` container while it runs);
-   - the log shows `run_pii_checker: loading gemma4:26b on http://...` followed by pii-checker's progress;
+   - the log shows `run_pii_checker: loading gemma4-26b on http://.../v1` and `gemma4-26b generates N tokens/s`, followed by pii-checker's progress;
    - the Jira ticket has a "started" and a "completed" comment with the counts;
    - the commit added `generated/pii_checker_results-nodetails.xlsx` and `generated/pii_checker_summary.txt`;
    - the step's **Artifacts** tab offers `pii-checker-full/pii_checker_results.xlsx`, and that file is not in the repository.

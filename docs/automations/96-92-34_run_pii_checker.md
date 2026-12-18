@@ -25,7 +25,7 @@ Checks the tabular data files of the deposit for personally identifiable informa
 The script:
 
 1. Downloads the deposit into a scratch directory outside the repository, with the downloader for the repository named in `config.yml` (openICPSR, World Bank, Dataverse or Zenodo). The checked-out deposit directory is not used: it holds only the code the ingest committed, possibly edited by the replicator, and no data. pii-checker unpacks archives in the deposit itself.
-2. Clones pii-checker (branch or tag `PiiCheckerRef`) into a scratch directory and installs its requirements into a virtual environment of its own.
+2. Clones pii-checker (branch or tag `PiiCheckerRef`) into a scratch directory and installs its requirements, plus the `openai` package for its OpenAI-API provider, into a virtual environment of its own.
 3. Runs `tools/run_pii_checker.py`. It checks that the server offers the model, warms the model up with a small request, checks that the model runs fast enough (see below), runs pii-checker with `--strip-details`, and sorts the results.
 
 | File | Contents | Where it goes |
@@ -36,7 +36,7 @@ The script:
 
 The `reasoning` column, which holds the model's one-sentence explanation, stays in the committed workbook. It normally describes a column in general terms ("contains full names"), but review flagged columns before sharing the workbook further.
 
-The server is reached at `LLM_ENDPOINT` (the root URL, without `/v1`) if that is set, else at `OLLAMA_ENDPOINTS`, the older name. Otherwise the script uses port 11434 of the step container's default gateway, which is the runner's host. The server on the host must therefore listen on more than `127.0.0.1`. The script first asks `/v1/models`: if the server does not offer `PiiModel`, it stops and lists the models that are offered. It then sends a small request, so that a large model is loaded from disk before pii-checker starts (pii-checker's own test call gives up after 30 seconds). pii-checker uses its `openai` provider; `OPENAI_API_KEY` is sent to the server, and local servers ignore it (a placeholder is used by default).
+The server is reached at `LLM_ENDPOINT` (the root URL, without `/v1`) if that is set, else at `OLLAMA_ENDPOINTS`, the older name. Otherwise the script uses port 11434 of the step container's default gateway, which is the runner's host. The server on the host must therefore listen on more than `127.0.0.1`. The script first asks `/v1/models`: if the server does not offer `PiiModel`, it stops and lists the models that are offered. It then sends a small request, so that a server that loads models on demand (llama.cpp's router takes 30 to 60 seconds for `gemma4-26b`) has the model loaded before pii-checker starts. The OpenAI API cannot unload or reload a model, so the script leaves the model to the server when it finishes. pii-checker uses its `openai` provider; `OPENAI_API_KEY` is sent to the server, and local servers ignore it (a placeholder is used by default).
 
 If most of a model sits on the CPU (for example because the GPU memory was in use by another model when it loaded), the check still works, but takes hours instead of minutes. So the script measures how many tokens per second the model generates for a short fixed prompt (using the server's own timings if it reports them). Below `PiiMinTokensPerSec`, it waits `PiiRetryMinutes` and measures again. If the model is still too slow after `PiiWaitMinutes`, the script exits with status 3 without running pii-checker, and writes why to `generated/pii_checker_summary.txt`, which the pipeline posts with its "aborted" comment. The speed is measured, rather than the GPU memory, because measuring works with any GPU (or none) and with any server.
 
@@ -64,7 +64,7 @@ If most of a model sits on the CPU (for example because the GPU memory was in us
 Can also be run on its own against a pii-checker checkout, with a Python that has pii-checker's requirements:
 
 ```bash
-python3 tools/run_pii_checker.py 123456 --checker-dir ../pii-checker --model gemma4:26b \
+python3 tools/run_pii_checker.py 123456 --checker-dir ../pii-checker --model gemma4-26b \
     --endpoint http://localhost:11434 --summary-file generated/pii_checker_summary.txt
 ```
 
