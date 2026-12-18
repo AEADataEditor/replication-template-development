@@ -16,29 +16,39 @@ The first is moved to --full-dir (an artifact of the pipeline run, never committ
 second to --output-dir. A one-paragraph summary of the counts goes to
 --summary-file, for the Jira comment.
 
-Ollama is reached at --endpoint, else $OLLAMA_ENDPOINTS, else port 11434 of
-the default gateway: in a container started by a Bitbucket Docker runner, the
-gateway is the host that also serves Ollama. The model is loaded before
-pii-checker starts, because pii-checker's own test call gives up after 30
-seconds, which loading a large model from disk can exceed.
+The model is served by an LLM server with an OpenAI-compatible API (GET
+/v1/models, POST /v1/chat/completions), such as llama.cpp's llama-server.
+pii-checker talks to it with its "openai" provider. The server is reached at
+--endpoint, else $LLM_ENDPOINT, else $OLLAMA_ENDPOINTS (the older name, still
+accepted), else port 11434 of the default gateway: in a container started by
+a Bitbucket Docker runner, the gateway is the host that also serves the
+model. These give the server's root URL; /v1 is added to it.
 
-Ollama decides once, when it loads the model, how much of it goes on the GPU,
-from the GPU memory free at that moment (for instance, while another model is
-loaded). A model that ends up mostly on the CPU still works, but runs for
-hours. So after loading, a short fixed prompt measures the generation speed.
-Below --min-tokens-per-sec, the model is unloaded and loaded again every
---retry-minutes, until it is fast enough or --wait-minutes have passed; then
-the script gives up (exit 3) with a message saying why, which also goes to
---summary-file for the Jira comment.
+Before pii-checker starts, the script checks that the server lists the model
+(else it stops and names the models it does list), and sends it a tiny
+request, so that a server that loads models on demand (llama.cpp's router
+does, in 30 to 60 seconds) has the model loaded before the real work starts.
+
+A model running largely on the CPU still works, but runs for hours. So a
+short fixed prompt then measures the generation speed. Below
+--min-tokens-per-sec, the script measures again every --retry-minutes, until
+the model is fast enough or --wait-minutes have passed; then it gives up
+(exit 3) with a message saying why, which also goes to --summary-file for the
+Jira comment. (The OpenAI API has no way to unload or reload a model, so the
+script can only wait for whatever slows it down to go away.)
+
+The speed counts every generated token, including those of the model's
+"thinking", if the server has it switched on; for a speed measurement that
+does not matter.
 
 Usage:
     python3 tools/run_pii_checker.py DIRECTORY --checker-dir PATH [--model NAME]
         [--endpoint URL] [--full-dir DIR] [--output-dir DIR] [--summary-file FILE]
         [--min-tokens-per-sec N] [--wait-minutes N] [--retry-minutes N]
 
-Run it with a Python that has pii-checker's requirements installed (it runs
-pii-checker with the same interpreter); automations/34_run_pii_checker.sh
-sets that up.
+Run it with a Python that has pii-checker's requirements and the openai
+package installed (it runs pii-checker with the same interpreter);
+automations/34_run_pii_checker.sh sets that up.
 """
 
 import argparse
@@ -56,13 +66,16 @@ import urllib.request
 
 RESULTS = 'pii_checker_results.xlsx'
 NODETAILS = 'pii_checker_results-nodetails.xlsx'
-OLLAMA_PORT = 11434
-LOAD_TIMEOUT = 900  # seconds; a 25B model loads from a cold disk in a few minutes
-BENCH_TIMEOUT = 600  # seconds; 64 tokens, even on the CPU
+DEFAULT_PORT = 11434
+DEFAULT_MODEL = 'gemma4-26b'
+WARMUP_TIMEOUT = 900  # seconds; a 25B model loads from a cold disk in a few minutes
+BENCH_TIMEOUT = 600  # seconds; 128 tokens, even on the CPU
 BENCH_PROMPT = 'List the first twenty prime numbers, separated by commas.'
-BENCH_TOKENS = 64
+BENCH_TOKENS = 128
 SLOW = 3  # exit status when the model stays too slow
-MIN_RATE = 40.0  # tokens/s; gemma4:26b makes about 100 on two RTX 3060s
+MIN_RATE = 40.0  # tokens/s; gemma4:26b made about 100 under Ollama on two RTX 3060s
+# pii-checker's openai provider refuses an empty key; local servers ignore it
+PLACEHOLDER_KEY = 'not-needed'
 
 # Overview sheet labels of pii-checker's results workbook
 COUNTS = [
@@ -88,79 +101,89 @@ def default_gateway(route_file='/proc/net/route'):
 
 
 def resolve_endpoint(endpoint=None, environ=os.environ, route_file='/proc/net/route'):
+    """Root URL of the LLM server (without /v1)."""
     if endpoint:
         return endpoint
-    if environ.get('OLLAMA_ENDPOINTS'):
-        return environ['OLLAMA_ENDPOINTS'].split(',')[0].strip()
+    for name in ('LLM_ENDPOINT', 'OLLAMA_ENDPOINTS'):
+        if environ.get(name):
+            return environ[name].split(',')[0].strip()
     gateway = default_gateway(route_file)
-    return f"http://{gateway or 'localhost'}:{OLLAMA_PORT}"
+    return f"http://{gateway or 'localhost'}:{DEFAULT_PORT}"
 
 
-def ollama(endpoint, path, payload=None, timeout=60):
-    """JSON response of an Ollama API call (POST if there is a payload)."""
+def base_url(endpoint):
+    """OpenAI base URL of the server: the endpoint with /v1 (once)."""
+    endpoint = endpoint.rstrip('/')
+    if endpoint.endswith('/v1'):
+        endpoint = endpoint[:-3]
+    return endpoint + '/v1'
+
+
+def api(base, path, payload=None, timeout=60):
+    """JSON response of an OpenAI-API call (POST if there is a payload)."""
     request = urllib.request.Request(
-        endpoint.rstrip('/') + path,
+        base + path,
         data=None if payload is None else json.dumps(payload).encode(),
-        headers={'Content-Type': 'application/json'})
+        headers={'Content-Type': 'application/json',
+                 'Authorization': 'Bearer ' + (os.environ.get('OPENAI_API_KEY') or PLACEHOLDER_KEY)})
     with urllib.request.urlopen(request, timeout=timeout) as response:
         return json.loads(response.read() or b'{}')
 
 
-def load_model(endpoint, model, timeout=LOAD_TIMEOUT):
-    """Asks Ollama to load the model (a generate call without a prompt)."""
-    ollama(endpoint, '/api/generate', {'model': model, 'keep_alive': '15m'}, timeout)
+def list_models(base):
+    """Ids of the models the server offers."""
+    return [m['id'] for m in api(base, '/models').get('data', []) if m.get('id')]
 
 
-def unload_model(endpoint, model):
-    ollama(endpoint, '/api/generate', {'model': model, 'keep_alive': 0})
+def chat(base, model, prompt, max_tokens, timeout):
+    return api(base, '/chat/completions',
+               {'model': model, 'messages': [{'role': 'user', 'content': prompt}],
+                'max_tokens': max_tokens, 'temperature': 0, 'stream': False}, timeout)
 
 
-def measure_speed(endpoint, model, timeout=BENCH_TIMEOUT):
-    """Tokens per second generated for a short fixed prompt. Sends no options
-    that would make Ollama reload the model (such as num_ctx)."""
-    result = ollama(endpoint, '/api/generate',
-                    {'model': model, 'prompt': BENCH_PROMPT, 'stream': False, 'keep_alive': '15m',
-                     'options': {'num_predict': BENCH_TOKENS, 'temperature': 0}}, timeout)
-    count, duration = result.get('eval_count', 0), result.get('eval_duration', 0)  # duration in ns
-    return count / duration * 1e9 if count and duration else 0.0
+def warm_up(base, model, timeout=WARMUP_TIMEOUT):
+    """A tiny request, which makes a server that loads models on demand load it."""
+    chat(base, model, 'Reply with OK.', 8, timeout)
 
 
-def other_models(endpoint, model):
-    """Names of the other models Ollama has loaded, which hold GPU memory."""
-    try:
-        loaded = ollama(endpoint, '/api/ps').get('models', [])
-    except (OSError, ValueError):
-        return []
-    return [m.get('name') for m in loaded if m.get('name') and m.get('name') != model]
+def measure_speed(base, model, timeout=BENCH_TIMEOUT, clock=time.monotonic):
+    """Tokens per second generated for a short fixed prompt: llama.cpp's own
+    figure (timings.predicted_per_second) if the server gives one, else the
+    completion tokens divided by the time the request took. Both count the
+    tokens of the model's thinking too."""
+    start = clock()
+    result = chat(base, model, BENCH_PROMPT, BENCH_TOKENS, timeout)
+    elapsed = clock() - start
+    rate = (result.get('timings') or {}).get('predicted_per_second')
+    if rate:
+        return float(rate)
+    count = (result.get('usage') or {}).get('completion_tokens', 0)
+    return count / elapsed if count and elapsed > 0 else 0.0
 
 
-def wait_for_speed(endpoint, model, min_rate, wait_minutes, retry_minutes,
+def wait_for_speed(base, model, min_rate, wait_minutes, retry_minutes,
                    clock=time.monotonic, sleep=time.sleep, log=None):
-    """Measures the speed of the loaded model; while it is below min_rate,
-    unloads it, waits retry_minutes, loads it again and measures again, for
-    up to wait_minutes. Returns (ok, message)."""
+    """Measures the speed of the model; while it is below min_rate, waits
+    retry_minutes and measures again, for up to wait_minutes. Returns
+    (ok, message)."""
     log = log or (lambda text: print(f"run_pii_checker: {text}", file=sys.stderr))
     deadline = clock() + wait_minutes * 60
     best = 0.0
     while True:
-        rate = measure_speed(endpoint, model)
+        rate = measure_speed(base, model)
         best = max(best, rate)
         if rate >= min_rate:
             return True, f"{model} generates {rate:.1f} tokens/s (minimum {min_rate:g})"
-        others = other_models(endpoint, model)
-        loaded = f"; also loaded: {', '.join(others)}" if others else ''
         if clock() + retry_minutes * 60 > deadline:
             return False, (
                 f"pii-checker did not run: {model} generated at most {best:.1f} tokens/s, "
                 f"below the minimum of {min_rate:g} (PiiMinTokensPerSec), for {wait_minutes:g} minutes "
-                f"(PiiWaitMinutes){loaded}. Ollama most likely placed the model largely on the CPU, "
-                f"because the GPU memory was in use when it loaded the model. "
+                f"(PiiWaitMinutes). The LLM server most likely runs the model largely on the CPU, "
+                f"or the GPU is busy with other work. "
                 f"Run the pipeline again once the GPU is free, or choose a smaller PiiModel.")
-        log(f"{model} generates {rate:.1f} tokens/s, below {min_rate:g}{loaded}; "
-            f"unloading it and trying again in {retry_minutes:g} minutes")
-        unload_model(endpoint, model)
+        log(f"{model} generates {rate:.1f} tokens/s, below {min_rate:g}; "
+            f"measuring again in {retry_minutes:g} minutes")
         sleep(retry_minutes * 60)
-        load_model(endpoint, model)
 
 
 def read_overview(path):
@@ -211,8 +234,12 @@ def parse_args(argv):
     parser = argparse.ArgumentParser(description=__doc__.split('\n\n')[0])
     parser.add_argument('directory', help='deposit directory to check')
     parser.add_argument('--checker-dir', required=True, help='pii-checker checkout')
-    parser.add_argument('--model', default='gemma4:26b', help='Ollama model (default: %(default)s)')
-    parser.add_argument('--endpoint', help='Ollama URL (default: $OLLAMA_ENDPOINTS, else the default gateway)')
+    parser.add_argument('--model', default=DEFAULT_MODEL,
+                        help='model id, as the server lists it under /v1/models (default: %(default)s)')
+    parser.add_argument('--endpoint',
+                        help='root URL of the OpenAI-compatible LLM server, /v1 is added '
+                             '(default: $LLM_ENDPOINT, else $OLLAMA_ENDPOINTS, else port '
+                             f'{DEFAULT_PORT} of the default gateway)')
     parser.add_argument('--full-dir', default='pii-checker-full',
                         help='where the full results go; must not be committed (default: %(default)s)')
     parser.add_argument('--output-dir', default='generated',
@@ -234,27 +261,38 @@ def main(argv=None):
         print(f"run_pii_checker: not a directory: {args.directory}", file=sys.stderr)
         return 2
 
-    endpoint = resolve_endpoint(args.endpoint)
-    print(f"run_pii_checker: loading {args.model} on {endpoint}", file=sys.stderr)
+    base = base_url(resolve_endpoint(args.endpoint))
     try:
-        load_model(endpoint, args.model)
-    except OSError as e:
-        print(f"run_pii_checker: could not load {args.model} on {endpoint}: {e}", file=sys.stderr)
+        models = list_models(base)
+    except (OSError, ValueError) as e:
+        print(f"run_pii_checker: could not list the models on {base}: {e}", file=sys.stderr)
+        return 1
+    if args.model not in models:
+        message = (f"pii-checker did not run: the LLM server at {base} does not offer the model "
+                   f"{args.model} (PiiModel). It offers: {', '.join(models) or 'no models'}.")
+        print(f"run_pii_checker: {message}", file=sys.stderr)
+        write_summary(args.summary_file, message)
+        return 1
+    print(f"run_pii_checker: loading {args.model} on {base}", file=sys.stderr)
+    try:
+        warm_up(base, args.model)
+    except (OSError, ValueError) as e:
+        print(f"run_pii_checker: could not load {args.model} on {base}: {e}", file=sys.stderr)
         return 1
     if args.min_tokens_per_sec > 0:
         try:
-            ok, message = wait_for_speed(endpoint, args.model, args.min_tokens_per_sec,
+            ok, message = wait_for_speed(base, args.model, args.min_tokens_per_sec,
                                          args.wait_minutes, args.retry_minutes)
-        except OSError as e:
+        except (OSError, ValueError) as e:
             print(f"run_pii_checker: could not measure the speed of {args.model}: {e}", file=sys.stderr)
             return 1
         print(f"run_pii_checker: {message}", file=sys.stderr)
         if not ok:
-            unload_model_quietly(endpoint, args.model)
             write_summary(args.summary_file, message)
             return SLOW
 
-    env = dict(os.environ, LLM_PROVIDER='ollama', OLLAMA_ENDPOINTS=endpoint)
+    env = dict(os.environ, LLM_PROVIDER='openai', LLM_MODEL=args.model, OPENAI_BASE_URL=base,
+               OPENAI_API_KEY=os.environ.get('OPENAI_API_KEY') or PLACEHOLDER_KEY)
     run = subprocess.run(
         [sys.executable, os.path.join(args.checker_dir, 'interface.py'),
          os.path.abspath(args.directory), '--strip-details', '--model', args.model],
@@ -289,12 +327,6 @@ def write_summary(path, text):
         with open(path, 'w') as f:
             f.write(text + '\n')
 
-
-def unload_model_quietly(endpoint, model):
-    try:
-        unload_model(endpoint, model)
-    except OSError:
-        pass
 
 
 if __name__ == '__main__':

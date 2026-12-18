@@ -6,8 +6,9 @@
 
 # 34_run_pii_checker.sh
 # Check the deposit's data files for PII with pii-checker
-# (https://github.com/AEADataEditor/pii-checker) and a local Ollama model.
-# Run by the p-pii-checker pipeline on the self-hosted runner that serves Ollama.
+# (https://github.com/AEADataEditor/pii-checker) and a local LLM, served through an
+# OpenAI-compatible API (/v1; for example llama.cpp's llama-server).
+# Run by the p-pii-checker pipeline on the self-hosted runner whose host serves the model.
 #
 # The deposit is downloaded into a scratch directory outside the repository,
 # so nothing in the checkout changes except the files written to generated/.
@@ -28,13 +29,15 @@
 #                    from tools/resolve_project_id.sh (config.yml, or the
 #                    environment, which takes precedence); the first one set
 #                    picks the downloader
-#   PiiModel         Ollama model (default: gemma4:26b)
+#   PiiModel         model id, as the server lists it under /v1/models (default: gemma4-26b)
 #   PiiCheckerRef    branch or tag of pii-checker (default: main)
-#   PiiMinTokensPerSec  slowest acceptable speed of the loaded model, in tokens/s;
+#   PiiMinTokensPerSec  slowest acceptable speed of the model, in tokens/s;
 #                    0 skips the check (default: tools/run_pii_checker.py's)
-#   PiiWaitMinutes   how long to keep reloading the model to reach that speed (default: 30)
-#   PiiRetryMinutes  pause between reloads (default: 5)
-#   OLLAMA_ENDPOINTS Ollama URL (default: the step container's gateway, port 11434)
+#   PiiWaitMinutes   how long to keep measuring again for that speed (default: 30)
+#   PiiRetryMinutes  pause between measurements (default: 5)
+#   LLM_ENDPOINT     root URL of the LLM server, without /v1 (default: OLLAMA_ENDPOINTS,
+#                    the older name, else the step container's gateway, port 11434)
+#   OPENAI_API_KEY   sent to the server; local servers ignore it (default: a placeholder)
 
 if [ -z "$1" ]
 then
@@ -66,16 +69,17 @@ then
   exit 2
 fi
 
-# --- pii-checker, in an environment of its own (its pins can differ from requirements.txt) ---
+# --- pii-checker, in an environment of its own (its pins can differ from requirements.txt);
+#     openai, for its OpenAI-API provider, is among its optional requirements ---
 git clone --quiet --depth 1 --branch "${PiiCheckerRef:-main}" \
     https://github.com/AEADataEditor/pii-checker.git "$work/pii-checker" || exit 1
 python3 -m venv "$work/venv" || exit 1
-"$work/venv/bin/pip" install --quiet -r "$work/pii-checker/requirements.txt" || exit 1
+"$work/venv/bin/pip" install --quiet -r "$work/pii-checker/requirements.txt" openai || exit 1
 
 [ -d generated ] || mkdir generated
 rm -f generated/pii_checker_summary.txt   # a previous run's, which a failure must not post
 "$work/venv/bin/python" tools/run_pii_checker.py "$work/$project" \
-    --checker-dir "$work/pii-checker" --model "${PiiModel:-gemma4:26b}" \
+    --checker-dir "$work/pii-checker" --model "${PiiModel:-gemma4-26b}" \
     ${PiiMinTokensPerSec:+--min-tokens-per-sec "$PiiMinTokensPerSec"} \
     --wait-minutes "${PiiWaitMinutes:-30}" --retry-minutes "${PiiRetryMinutes:-5}" \
     --summary-file generated/pii_checker_summary.txt
