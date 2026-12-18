@@ -582,8 +582,8 @@ pipelines:
       - variables:
           - name: jiraticket
             default: ""
-          - name: PiiModel
-            default: "gemma4:26b"
+          - name: PiiModel   # model id on the LLM server (GET /v1/models)
+            default: "gemma4-26b"
           - name: PiiCheckerRef   # branch or tag of AEADataEditor/pii-checker
             default: "main"
           - name: PiiMinTokensPerSec   # slower than this, the model is mostly on the CPU; 0 = no check
@@ -594,7 +594,7 @@ pipelines:
             default: "5"
       - step:
           name: Run pii-checker on the self-hosted runner
-          runs-on:   # the runner on the machine that serves Ollama; no other runner has these labels
+          runs-on:   # the runner on the machine that serves the LLM; no other runner has these labels
             - self.hosted
             - linux
             - pii
