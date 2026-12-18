@@ -112,6 +112,13 @@ Other examples (adjust accordingly);
 
 > [NOTE] We are running a pilot project allowing for author-self-certification of reproducibility. Your package meets the criteria, and we invite you to [make all adjustments in this checklist](https://aeadataeditor.github.io/aea-de-guidance/preparing-replication-package.html) (in addition to those highlighted in this report) and then validating using [SIVACOR](https://submit.sivacor.org). Providing  the validated "Replication Package" will expedite the next round, since we skip the running of computer code. Participation in this pilot is voluntary. If you prefer, you can make all the changes we identified in this report on your own computers and re-submit. We will then run the verification on our own computers as usual.
 
+### SIVACOR at acceptance (no further re-run)
+
+Use this after a (conditional) acceptance decision when we accept without re-running the package top-to-bottom, and no further round will run it. Place it in the SUMMARY right after the decision sentence. (The pilot note above is for an invitation before the next round.)
+
+> [!NOTE]
+> We are accepting the package without re-running it top-to-bottom, and we will not re-run it again. If you wish to ensure that the package works, and signal this to others, we invite you to use the [SIVACOR](https://sivacor.org) platform. Instructions are available [here](https://aeadataeditor.github.io/aea-de-guidance/preparing-replication-package.html). You would then replace the entire contents of the deposit with a fully verified replication package.
+
 
 ## NDA signed
 
