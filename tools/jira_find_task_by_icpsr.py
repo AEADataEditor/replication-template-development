@@ -5,7 +5,8 @@
 # Licensed under the BSD 3-Clause License; see the LICENSE file at the repository root.
 
 """
-Find the highest-numbered Jira issue (any issue type) for a given openICPSR project ID.
+Find the highest-numbered Jira issue (any issue type except sub-tasks) for a
+given openICPSR project ID.
 
 Usage:
     python3 jira_find_task_by_icpsr.py <openICPSR-ID>
@@ -22,6 +23,12 @@ Note:
     Deliberately does not filter by issue type. A revision reuses the same
     openICPSR project number but gets a new Jira issue that is not necessarily
     a "Task" (e.g. "Urgent Request"), so filtering by issue type can miss it.
+
+    Sub-tasks are excluded, though. Jira creates the "Prepare Part A" and
+    "Prepare Part B" sub-tasks with the parent's openICPSR project number,
+    and their keys are higher than the parent's, so without the exclusion the
+    lookup returns a sub-task, which carries no attachments (e.g. AEAREP-10727
+    instead of its parent AEAREP-10717).
 
 Environment Variables Required:
     JIRA_USERNAME - Your Jira email address
@@ -56,7 +63,7 @@ def get_jira_client():
 def find_task_by_icpsr(openicpsr_id):
     """
     Find the highest-numbered Jira issue for the given openICPSR project ID,
-    regardless of issue type.
+    regardless of issue type, but never a sub-task.
 
     Returns:
         Issue key string (e.g., 'AEAREP-8885'), or empty string if not found.
@@ -73,18 +80,17 @@ def find_task_by_icpsr(openicpsr_id):
         if field_id:
             # Use cf[XXXXX] syntax for reliable custom field JQL queries
             cf_number = field_id.replace('customfield_', '')
-            jql = (
-                f'project = AEAREP '
-                f'AND cf[{cf_number}] = "{openicpsr_id}" '
-                f'ORDER BY key DESC'
-            )
+            field_clause = f'cf[{cf_number}] = "{openicpsr_id}"'
         else:
             # Fallback: use display name in quotes
-            jql = (
-                f'project = AEAREP '
-                f'AND "openICPSR Project Number" = "{openicpsr_id}" '
-                f'ORDER BY key DESC'
-            )
+            field_clause = f'"openICPSR Project Number" = "{openicpsr_id}"'
+        # Sub-tasks inherit the parent's openICPSR number (see the module note)
+        jql = (
+            f'project = AEAREP '
+            f'AND {field_clause} '
+            f'AND issuetype not in subTaskIssueTypes() '
+            f'ORDER BY key DESC'
+        )
 
         issues = jira.search_issues(jql, maxResults=1)
         if issues:
