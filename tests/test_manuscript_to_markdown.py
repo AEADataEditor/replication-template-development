@@ -11,6 +11,7 @@ import sys
 import tempfile
 import unittest
 from pathlib import Path
+from unittest.mock import patch
 
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "tools"))
 import manuscript_to_markdown as m2m
@@ -100,6 +101,36 @@ class TestMain(unittest.TestCase):
             Path(d, "PDF_Proof.PDF").write_text("x")
             self.assertEqual(m2m.main(["--source-dir", d, "--list"]), 0)
             self.assertFalse(os.path.exists("manuscript_parsed"))
+
+
+class TestNote(unittest.TestCase):
+    """What --note-file reports; the pipeline appends it to its Jira comment."""
+
+    def run_main(self, runners, content="%PDF-1.7 x"):
+        with tempfile.TemporaryDirectory() as d:
+            source, out, note = Path(d, "source"), Path(d, "out"), Path(d, "note.txt")
+            source.mkdir()
+            (source / "PDF_Proof.PDF").write_text(content)
+            note.write_text("from an earlier run")
+            with patch.object(m2m, "RUNNERS", runners):
+                code = m2m.main(["--source-dir", str(source), "--output-dir", str(out), "--note-file", str(note)])
+            return code, note.read_text(), out.exists()
+
+    def test_nothing_to_report_when_marker_works(self):
+        code, note, _ = self.run_main({"marker": fake_runner(), "markitdown": failing_runner})
+        self.assertEqual((code, note), (0, ""))
+
+    def test_text_only_fallback_is_reported(self):
+        code, note, _ = self.run_main({"marker": failing_runner, "markitdown": fake_runner()})
+        self.assertEqual(code, 0)
+        self.assertIn("PDF_Proof.PDF", note)
+        self.assertIn("no figures", note)
+
+    def test_file_that_is_not_a_pdf_fails(self):
+        code, note, converted = self.run_main({"marker": fake_runner(), "markitdown": fake_runner()}, "resource fork")
+        self.assertEqual(code, 1)
+        self.assertIn("not a valid PDF", note)
+        self.assertFalse(converted)
 
 
 class TestChecksums(unittest.TestCase):

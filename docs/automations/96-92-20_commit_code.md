@@ -11,13 +11,13 @@
 - [`1-populate-from-icpsr`](#pipeline-1-populate-from-icpsr), step "Commit everything back": [line 270](https://github.com/AEADataEditor/replication-template/blob/master/bitbucket-pipelines.yml#L270), [line 271](https://github.com/AEADataEditor/replication-template/blob/master/bitbucket-pipelines.yml#L271), [line 272](https://github.com/AEADataEditor/replication-template/blob/master/bitbucket-pipelines.yml#L272), [line 277](https://github.com/AEADataEditor/replication-template/blob/master/bitbucket-pipelines.yml#L277)
 - [`5-rename-directory`](#pipeline-5-rename-directory), step "Rename a deposit directory": [line 346](https://github.com/AEADataEditor/replication-template/blob/master/bitbucket-pipelines.yml#L346)
 - [`w-big-populate-from-icpsr`](#pipeline-w-big-populate-from-icpsr), step "Download and commit": [line 545](https://github.com/AEADataEditor/replication-template/blob/master/bitbucket-pipelines.yml#L545), [line 546](https://github.com/AEADataEditor/replication-template/blob/master/bitbucket-pipelines.yml#L546), [line 547](https://github.com/AEADataEditor/replication-template/blob/master/bitbucket-pipelines.yml#L547), [line 552](https://github.com/AEADataEditor/replication-template/blob/master/bitbucket-pipelines.yml#L552)
-- [`z-run-any-big`](#pipeline-z-run-any-big), step "Run R or Stata code": [line 701](https://github.com/AEADataEditor/replication-template/blob/master/bitbucket-pipelines.yml#L701), [line 702](https://github.com/AEADataEditor/replication-template/blob/master/bitbucket-pipelines.yml#L702)
+- [`z-run-any-big`](#pipeline-z-run-any-big), step "Run R or Stata code": [line 700](https://github.com/AEADataEditor/replication-template/blob/master/bitbucket-pipelines.yml#L700), [line 701](https://github.com/AEADataEditor/replication-template/blob/master/bitbucket-pipelines.yml#L701)
 - [`z-run-stata`](#pipeline-z-run-stata), step "Run Stata code" (shared step definition `z-run-any-anchor`): [line 24](https://github.com/AEADataEditor/replication-template/blob/master/bitbucket-pipelines.yml#L24), [line 25](https://github.com/AEADataEditor/replication-template/blob/master/bitbucket-pipelines.yml#L25), [line 30](https://github.com/AEADataEditor/replication-template/blob/master/bitbucket-pipelines.yml#L30), [line 31](https://github.com/AEADataEditor/replication-template/blob/master/bitbucket-pipelines.yml#L31)
 
 **Called from other automation scripts:**
 
 - [`29_prepare_big_ingest.sh`](#help-29_prepare_big_ingest): [line 33](https://github.com/AEADataEditor/replication-template/blob/master/automations/29_prepare_big_ingest.sh#L33)
-- [`31_parse_manuscript.sh`](#help-31_parse_manuscript): [line 45](https://github.com/AEADataEditor/replication-template/blob/master/automations/31_parse_manuscript.sh#L45)
+- [`31_parse_manuscript.sh`](#help-31_parse_manuscript): [line 58](https://github.com/AEADataEditor/replication-template/blob/master/automations/31_parse_manuscript.sh#L58)
 :::
 <!-- END pipeline-callers -->
 

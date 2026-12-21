@@ -9,6 +9,7 @@ Download attachments from a Jira issue.
 
 Downloads all attachments from the specified Jira issue and saves them with their
 original filenames to the specified directory (defaults to current directory).
+If several attachments have the same filename, only the newest is downloaded.
 
 Usage:
     python3 jira_download_attachments.py <issue-key> [--output-dir DIR] [--filter PATTERN]
@@ -65,6 +66,7 @@ Error Handling:
 import argparse
 import os
 import sys
+from datetime import datetime
 from pathlib import Path
 
 from jira_auth import TOKEN_URL, check_issue_key, connect, normalize_issue_key
@@ -114,12 +116,33 @@ def list_attachments(issue_key, verbose=False):
             'filename': attachment.filename,
             'size': attachment.size,
             'content': attachment.content,
-            'id': attachment.id
+            'id': attachment.id,
+            'created': attachment.created
         })
         if verbose:
             print(f"  - {attachment.filename} ({size_kb:.1f} KB)", file=sys.stderr)
     
     return attachment_info
+
+
+def newest_per_filename(attachments):
+    """
+    Keep only the newest attachment of each filename, warning about the others.
+
+    Jira allows several attachments with the same name, but only one of them can
+    be saved under it. The order in which Jira lists them is not by age.
+    """
+    def age(attachment):
+        return datetime.strptime(attachment['created'], "%Y-%m-%dT%H:%M:%S.%f%z"), int(attachment['id'])
+
+    newest = {}
+    for attachment in sorted(attachments, key=age):
+        older = newest.get(attachment['filename'])
+        if older:
+            print(f"Warning: several attachments named {older['filename']}; "
+                  f"skipping the older one of {older['created']}", file=sys.stderr)
+        newest[attachment['filename']] = attachment
+    return [a for a in attachments if a is newest[a['filename']]]
 
 
 def download_attachments(issue_key, output_dir=".", filter_pattern=None, verbose=False, list_only=False):
@@ -145,6 +168,7 @@ def download_attachments(issue_key, output_dir=".", filter_pattern=None, verbose
     # Create output directory if it doesn't exist
     output_path = Path(output_dir)
     if not list_only:
+        attachments = newest_per_filename(attachments)
         output_path.mkdir(parents=True, exist_ok=True)
     
     downloaded_files = []

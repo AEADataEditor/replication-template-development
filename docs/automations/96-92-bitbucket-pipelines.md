@@ -409,9 +409,9 @@ Runs multiple scanners concurrently for maximum efficiency:
 **Pipeline Steps**:
 - **Image**: `python:3.12`, **size** `2x` (marker 2.x needs about 2.5 GB without a GPU)
 - **Caches**: pip packages and marker's model weights
-- Installs the CPU build of `torch`, then `requirements-manuscript.txt`
-- Runs `31_parse_manuscript.sh`: downloads the PDF attachments, removes `manuscript_parsed/` if the manuscript changed, converts the manuscript(s), commits `manuscript_parsed/` and `generated/manuscript.sha256`, and pushes (pulling in the ingest's commits first if it pushed in the meantime)
-- Posts "started" and "completed" (or "aborted") comments on the Jira ticket
+- Installs `requirements-manuscript.txt`, with the CPU build of `torch`
+- Runs `31_parse_manuscript.sh`: downloads the PDF attachments, removes `manuscript_parsed/` if the manuscript changed, converts the manuscript(s), commits the manuscript PDF(s), `manuscript_parsed/` and `generated/manuscript.sha256`, and pushes (pulling in the ingest's commits first if it pushed in the meantime)
+- Posts "started" and "completed" (or "aborted") comments on the Jira ticket. The last one says if the figures are missing (text-only conversion) or which file could not be converted
 
 **Requirements**: `JIRA_USERNAME` and `JIRA_API_KEY`; for the trigger, `P_BITBUCKET_PAT` with the scope `write:pipeline:bitbucket`.
 

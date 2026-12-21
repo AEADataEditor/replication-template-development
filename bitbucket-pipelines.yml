@@ -570,13 +570,12 @@ pipelines:
             - marker-models
           script:
             - if [ -f requirements.txt ]; then pip install -r requirements.txt; fi
-            - pip install torch torchvision --index-url https://download.pytorch.org/whl/cpu
-            - pip install -r requirements-manuscript.txt
+            - pip install -r requirements-manuscript.txt --extra-index-url https://download.pytorch.org/whl/cpu   # CPU build of torch
             - . ./tools/resolve_jiraticket.sh
             - chmod a+rx ./automations/*.sh
             - ./automations/70_publish_comment.sh m-parse-manuscript started
-            - ./automations/31_parse_manuscript.sh || { ./automations/70_publish_comment.sh m-parse-manuscript aborted; exit 1; }
-            - ./automations/70_publish_comment.sh m-parse-manuscript completed
+            - ./automations/31_parse_manuscript.sh || { ./automations/70_publish_comment.sh m-parse-manuscript aborted "$(cat /tmp/manuscript_note.txt)"; exit 1; }
+            - ./automations/70_publish_comment.sh m-parse-manuscript completed "$(cat /tmp/manuscript_note.txt)"
 
     p-pii-checker: # PII check of the data files with pii-checker and a local LLM, on the self-hosted runner
       - variables:

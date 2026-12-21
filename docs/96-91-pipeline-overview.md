@@ -79,7 +79,7 @@ Same as standard pipeline, but optimized for large deposits
 **What it does**:
 - Downloads the PDF attachments of the Jira ticket and picks out the manuscript (`PDF_Proof.PDF`, or a journal acronym followed by the manuscript number)
 - Converts it to Markdown with the figures as images, without interpreting it
-- Commits the result as `manuscript_parsed/` and comments on the Jira ticket
+- Commits the manuscript PDF and the result, as `manuscript_parsed/`, and comments on the Jira ticket. Run it by hand after a new manuscript was attached to the ticket
 
 **Notes**: Takes a few minutes on a CPU-only 2x worker (most of it installing the converter and downloading its models), and runs separately, so the ingest is not delayed.
 
