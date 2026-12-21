@@ -24,13 +24,16 @@ SCRIPTS = ('20_commit_code.sh', '31_parse_manuscript.sh', '32_pull_push.sh')
 LOG = 'generated/git-commit.log'
 CHECKSUMS = 'generated/manuscript.sha256'
 RESULT = 'manuscript_parsed/PDF_Proof/PDF_Proof.md'
-MANUSCRIPT = 'the manuscript'
+PDF = 'PDF_Proof.pdf'
+MANUSCRIPT = '%PDF-1.7 the manuscript'
 STUB_DOWNLOAD = f"""import os, sys
 out = sys.argv[sys.argv.index('--output-dir') + 1]
 if os.environ.get('FAKE_NO_MANUSCRIPT'):
     sys.exit(1)
 with open(os.path.join(out, 'PDF_Proof.pdf'), 'w') as f:
-    f.write({MANUSCRIPT!r})
+    f.write(os.environ.get('FAKE_MANUSCRIPT', {MANUSCRIPT!r}))
+with open(os.path.join(out, 'form.pdf'), 'w') as f:
+    f.write('a form')
 """
 OLD_RESULT = 'manuscript_parsed/AER-2025-0001_old/_page_1_Figure_1.jpeg'
 STUB_MARKER = """#!/bin/bash
@@ -94,6 +97,7 @@ class TestParseManuscriptPush(unittest.TestCase):
 
     def run_script(self, cwd, **env_extra):
         env = {k: v for k, v in os.environ.items() if k not in ('BITBUCKET_BRANCH', 'SkipProcessing')}
+        env.update(MANUSCRIPT_NOTE_FILE=os.path.join(self.root, 'note.txt'))
         env.update(env_extra, jiraticket='AEAREP-1', PATH=self.bin + os.pathsep + os.environ['PATH'])
         return subprocess.run(['bash', 'automations/31_parse_manuscript.sh'], cwd=cwd, env=env,
                               capture_output=True, text=True)
@@ -145,7 +149,7 @@ class TestParseManuscriptPush(unittest.TestCase):
         result = self.run_script(parse)
         self.assertEqual(result.returncode, 0, result.stderr)
         changed = self.git(self.remote, 'diff', '--name-only', before, 'master').split()
-        self.assertEqual(sorted(changed), sorted([RESULT, CHECKSUMS]))
+        self.assertEqual(sorted(changed), sorted([RESULT, CHECKSUMS, PDF]))
 
     def test_checksum_of_the_converted_manuscript_is_pushed(self):
         parse = self.clone('parse')
@@ -201,6 +205,34 @@ class TestParseManuscriptPush(unittest.TestCase):
         self.assertEqual(self.run_script(parse, FAKE_CONVERT_FAILS='1').returncode, 1)
         self.assertNotIn(CHECKSUMS, self.remote_files())
         self.assertFalse(os.path.exists(os.path.join(parse, CHECKSUMS)))
+
+    def remote_pdf(self):
+        return self.git(self.remote, 'show', f'master:{PDF}')
+
+    def test_updated_manuscript_replaces_the_committed_pdf(self):
+        self.write(self.ingest, PDF, 'corrupt')
+        parse = self.earlier_conversion('corrupt')
+        result = self.run_script(parse)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(self.remote_pdf(), MANUSCRIPT)
+        self.assertNotIn('form.pdf', self.remote_files())
+
+    def test_ingest_pushes_the_same_pdf_while_parsing(self):
+        parse = self.clone('parse')
+        self.write(self.ingest, PDF, MANUSCRIPT)
+        self.ingest_pushes_its_log()
+        result = self.run_script(parse)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(self.remote_pdf(), MANUSCRIPT)
+        self.assertIn(RESULT, self.remote_files())
+
+    def test_file_that_is_not_a_pdf_is_not_committed(self):
+        parse = self.clone('parse')
+        self.assertEqual(self.run_script(parse, FAKE_MANUSCRIPT='resource fork').returncode, 1)
+        self.assertNotIn(PDF, self.remote_files())
+        self.assertNotIn(RESULT, self.remote_files())
+        with open(os.path.join(self.root, 'note.txt')) as f:
+            self.assertIn('not a valid PDF', f.read())
 
 
 if __name__ == '__main__':

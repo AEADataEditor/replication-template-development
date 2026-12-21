@@ -12,6 +12,7 @@ summarized or corrected.
 Usage:
     manuscript_to_markdown.py [--source-dir DIR] [--output-dir DIR]
                               [--engine auto|marker|markitdown] [--list]
+                              [--note-file FILE]
     manuscript_to_markdown.py [--source-dir DIR] [--checksum-file FILE]
                               --needs-conversion | --record-checksums
     manuscript_to_markdown.py -h|--help
@@ -33,6 +34,10 @@ Options:
                        auto:       marker, then markitdown if marker is missing
                                    or fails (default)
     --list             Print the files that would be converted and stop
+    --note-file FILE   Write what the reader of the result should know to FILE:
+                       manuscripts converted without figures because marker
+                       failed, and manuscripts that could not be converted.
+                       Empty if there is nothing to report.
     --checksum-file FILE
                        SHA-256 checksums of the manuscripts last converted, in
                        sha256sum format (default: generated/manuscript.sha256)
@@ -45,7 +50,7 @@ Options:
                        file and stop. Writes nothing if there are none.
 
 Exit code: 0 on success or when no manuscript is found, 1 if a manuscript could
-not be converted by any engine. See --needs-conversion for its exit codes.
+not be converted by any engine or is not a PDF. See --needs-conversion for its exit codes.
 """
 
 import argparse
@@ -73,6 +78,12 @@ def find_manuscripts(directory):
         if os.path.isfile(os.path.join(directory, name)) and any(p.match(name) for p in MANUSCRIPT_PATTERNS):
             names.append(name)
     return names
+
+
+def is_pdf(path):
+    """True if the file has a PDF header (which readers accept within the first 1024 bytes)."""
+    with open(path, "rb") as f:
+        return b"%PDF-" in f.read(1024)
 
 
 def manuscript_checksums(directory, names):
@@ -160,6 +171,7 @@ def main(argv=None):
     p.add_argument("--output-dir", default="manuscript_parsed")
     p.add_argument("--engine", choices=("auto",) + ENGINES, default="auto")
     p.add_argument("--list", action="store_true")
+    p.add_argument("--note-file")
     p.add_argument("--checksum-file", default=DEFAULT_CHECKSUM_FILE)
     p.add_argument("--needs-conversion", action="store_true")
     p.add_argument("--record-checksums", action="store_true")
@@ -176,21 +188,32 @@ def main(argv=None):
             with open(args.checksum_file, "w") as f:
                 f.write(manuscript_checksums(args.source_dir, manuscripts))
         return 0
+    if args.list:
+        print("\n".join(manuscripts) or f"No manuscript PDF found in {args.source_dir}")
+        return 0
+
     if not manuscripts:
         print(f"No manuscript PDF found in {args.source_dir}")
-        return 0
-    if args.list:
-        print("\n".join(manuscripts))
-        return 0
+    notes = []
 
     failed = 0
     for name in manuscripts:
+        pdf = os.path.join(args.source_dir, name)
         try:
-            used = convert(os.path.join(args.source_dir, name), args.output_dir, args.engine)
+            # markitdown "converts" any file, so a corrupt one would pass as a success
+            if not is_pdf(pdf):
+                raise RuntimeError("not a valid PDF file")
+            used = convert(pdf, args.output_dir, args.engine)
             print(f"Converted {name} with {used} -> {os.path.join(args.output_dir, os.path.splitext(name)[0])}")
+            if used != engine_order(args.engine)[0]:
+                notes.append(f"{name} was converted to text only, with no figures, because marker failed (see the build log).")
         except RuntimeError as e:
             failed += 1
+            notes.append(f"{name} could not be converted: {e}.")
             print(f"Error: could not convert {name}: {e}", file=sys.stderr)
+    if args.note_file:
+        with open(args.note_file, "w") as f:
+            f.write(" ".join(notes))
     return 1 if failed else 0
 
 

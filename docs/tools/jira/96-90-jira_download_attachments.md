@@ -119,6 +119,7 @@ bash automations/30_download_commit_jira_attachments.sh --filter form
 ## Behavior
 
 - Attachments are saved with their original filenames from Jira
+- If several attachments have the same filename, only the newest is downloaded, with a warning about the older ones; `--list` shows them all
 - Existing files with the same name will be overwritten without warning
 - Downloads are performed over HTTPS using the Jira REST API
 - The tool respects Jira API rate limits

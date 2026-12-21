@@ -7,7 +7,8 @@
 # 32_pull_push.sh
 # Push the current branch after pulling in what others pushed in the meantime.
 # Needed because the m-parse-manuscript pipeline runs alongside the ingest and
-# pushes manuscript_parsed/ to the same branch; the two touch disjoint files.
+# pushes manuscript_parsed/ to the same branch. The only files both commit are the
+# manuscript PDFs, and identical copies merge cleanly.
 #
 # Usage: 32_pull_push.sh [merge|rebase]
 #   merge   (default) merge the remote branch. Keeps the commits, and with them

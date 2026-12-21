@@ -8,7 +8,7 @@
 
 **Called from [bitbucket-pipelines.yml](https://github.com/AEADataEditor/replication-template/blob/master/bitbucket-pipelines.yml):**
 
-- [`p-pii-checker`](#pipeline-p-pii-checker), step "Run pii-checker on the self-hosted runner": [line 614](https://github.com/AEADataEditor/replication-template/blob/master/bitbucket-pipelines.yml#L614)
+- [`p-pii-checker`](#pipeline-p-pii-checker), step "Run pii-checker on the self-hosted runner": [line 613](https://github.com/AEADataEditor/replication-template/blob/master/bitbucket-pipelines.yml#L613)
 :::
 <!-- END pipeline-callers -->
 
