@@ -17,7 +17,7 @@ A file is taken to be the manuscript when its name is
 - `PDF_Proof.PDF` (any case), or
 - a journal acronym followed by the manuscript number, such as `AEJApp-2025-0453.R1_Proof_hi.pdf` or `AER-2025-0473_AO.pdf`.
 
-Other PDFs (forms, `Data and Code Availability.pdf`, `13071-2.pdf`) are ignored.
+Other PDFs (forms, `Data and Code Availability.pdf`, `13071-2.pdf`) are ignored. This includes data and code availability forms named after the manuscript, with `da` or `DCAF` as a separate part of the name, such as `AEJPol-2025-0139_da.pdf` or `JEL-2026-1824-DCAF.pdf`.
 
 ## Usage
 
