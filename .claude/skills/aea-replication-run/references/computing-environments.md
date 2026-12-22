@@ -43,9 +43,11 @@ general-purpose environments are:
 | Fits | GUI-only software, Windows-only code (`.exe`, Excel/COM, Windows paths that would need many edits), ArcGIS, Dynare | Long or memory-heavy runs (nodes have 256 GB+), shell/Make masters, containers, anything Linux-native |
 | Long runs | Disconnect, never sign out | `sbatch` job (or `tmux` inside an interactive `srun`) |
 
-Other environments (CodeOcean, Codespaces, SIVACOR, author-provided servers)
-are used when the ticket says so. If the README's memory requirement exceeds
-what the environment offers, say so before starting, not after an OOM kill.
+Other environments (CodeOcean, Codespaces, author-provided servers) are used
+when the ticket says so. SIVACOR is not an environment we run code in but a
+service that runs an uploaded ZIP: use the `aea-sivacor-prepare` skill. If the
+README's memory requirement exceeds what the environment offers, say so before
+starting, not after an OOM kill.
 
 ### CCSS Cloud (Windows)
 
