@@ -46,7 +46,7 @@ Written under `output_dir` (default `generated/`):
 - `sivacor-partb-integrity.md` - Integrity checks of the TRO and package
 - `sivacor-tro-verification.log` - Full output of the `tro-utils` integrity checks
 - `sivacor-partb-findings.md` - Findings snippet, starting with the integrity checks
-- `sivacor-partb-appendix.md` - Full arrangement comparison, included by the normal generated appendix template
+- `sivacor-partb-appendix.md` - Full arrangement comparison, and the files that fail the package check, if any; included by the normal generated appendix template
 - `REPLICATION-PartB-SIVACOR.md` (or the path given via `-o`) - The combined, template-consistent Part B report
 
 ## Workflow
@@ -65,7 +65,7 @@ Written under `output_dir` (default `generated/`):
 
 - Python >= 3.12 (see [get_sivacor_info.py](96-90-get_sivacor_info.md))
 - `tools/get_sivacor_info.py`, `tools/verify_sivacor_tro.py` and `tools/replace_placeholders.py` present in `tools/`
-- `tro-utils` (pinned in `requirements-sivacor.txt`), `openssl` and `gpg` for the integrity checks. Without them the checks are reported as not run, and the rest is still generated.
+- `tro-utils` (from `requirements-sivacor.txt`), `openssl` and `gpg` for the integrity checks. Without them the checks are reported as not run, and the rest is still generated.
 - A submitted repository containing a `tro/` directory with a `tro-*.jsonld` file (or an explicit `-j` path)
 
 ## Examples

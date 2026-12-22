@@ -38,6 +38,15 @@ class BoxWordingTest(unittest.TestCase):
         self.assertNotIn(THIRD_PARTY, out)
 
 
+class ArtifactHashTest(unittest.TestCase):
+    def test_prefers_sha256_when_there_are_several(self):
+        keyed = {"trov:hashAlgorithm": "hmac-sha256", "trov:hashValue": "k"}
+        plain = {"trov:hashAlgorithm": "sha256", "trov:hashValue": "p"}
+        self.assertEqual(gsi.artifact_hash({"trov:hash": [keyed, plain]}), "sha256:p")
+        self.assertEqual(gsi.artifact_hash({"trov:hash": [keyed]}), "hmac-sha256:k")
+        self.assertEqual(gsi.artifact_hash({"trov:hash": []}), "")
+
+
 def artifact(i, h):
     return {"@id": f"composition/1/artifact/{i}", "trov:hash": {"trov:hashAlgorithm": "sha256", "trov:hashValue": h}}
 
