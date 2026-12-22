@@ -1,6 +1,6 @@
 ---
 name: aea-replication-run
-description: Use when actually RUNNING an author's replication package during an AEA Data Editor review — running the deposit's own master file or building one where none exists, locating and wiring up restricted-access data, executing the code under containerized Stata (or R, MATLAB, Python), iterating on failures, verifying the reported numbers against the manuscript, and writing the results into REPLICATION.md's Findings/Replication steps/Classification sections. Triggers on "run the replication package", "run the author's code", "does this deposit run", "the code failed at X", "verify the numbers", "check the tables against the paper", "build a master.do", "where is the restricted data", "resume the replication", or being handed an aearep-NNNN repo whose REPLICATION.md is not yet filled in. This is the stage BEFORE the report is finalized — hand off to aea-report-finalize once Findings and Classification reflect what actually happened.
+description: Use when actually RUNNING an author's replication package during an AEA Data Editor review — running the deposit's own master file or building one where none exists, locating and wiring up restricted-access data, executing the code under containerized Stata (or R, MATLAB, Python), iterating on failures, verifying the reported numbers against the manuscript, and writing the results into REPLICATION.md's Findings/Replication steps/Classification sections. Triggers on "run the replication package", "run the author's code", "does this deposit run", "the code failed at X", "verify the numbers", "check the tables against the paper", "build a master.do", "where is the restricted data", "resume the replication", or being handed an aearep-NNNN repo whose REPLICATION.md is not yet filled in. This is the stage BEFORE the report is finalized — hand off to aea-report-finalize once Findings and Classification reflect what actually happened. NOT for packages to be run on SIVACOR (use aea-sivacor-prepare).
 ---
 
 # Running an AEA Replication Package
@@ -31,6 +31,11 @@ Consult it for anything this skill doesn't cover rather than improvising.
 > hosts, e.g. ECCO) also read [references/biohpc-slurm.md](references/biohpc-slurm.md):
 > no Docker inside Slurm jobs, the agent writes the job script but never
 > submits it, and the login node has neither Stata nor Apptainer.
+
+> **Running on SIVACOR?** Stop here and use the `aea-sivacor-prepare` skill.
+> SIVACOR is a remote service that runs the package itself: we prepare a ZIP
+> and do not run the code. Come back to this skill to verify the numbers once
+> the SIVACOR results are in.
 
 ## Models
 

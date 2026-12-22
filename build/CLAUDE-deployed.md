@@ -26,6 +26,9 @@ file) -- is template tooling, not part of the review.
 - Running the author's package, verifying numbers against the manuscript, and
   filling Findings / Replication steps / Classification: use the
   `aea-replication-run` skill.
+- Preparing the package to be run on SIVACOR (a remote service: we build a ZIP
+  for upload and do not run the code): use the `aea-sivacor-prepare` skill,
+  even if the request also names `aea-replication-run`.
 - Consolidating tags, checking the findings, and drafting the SUMMARY before
   approval: use the `aea-report-finalize` skill.
 - Running the `aea-report-finalize` pass on several `aearep-NNNN` repos at
