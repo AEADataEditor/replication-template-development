@@ -37,9 +37,11 @@ repeat those rules, and they must not be copied into it:
 curl -fsSL https://docs.sivacor.org/SKILL.md -o <scratch-dir>/sivacor-SKILL.md
 ```
 
-Read all of it (it is long; a truncated preview is not enough). The available
-image tags are on the images page it links to. If either can't be
-fetched, stop and tell the user rather than guessing.
+Read all of it (it is long; a truncated preview is not enough). Then read the
+images page it links to: not just the list of tags, but the whole entry for the
+software you will use, including its notes. Requirements for one software may
+appear only there, and they override the general advice in the skill. If either
+page can't be fetched, stop and tell the user rather than guessing.
 
 It is written for authors submitting their own package. Where it differs from
 this file on what *we* do (who runs, who uploads, what we may change), this
@@ -105,8 +107,8 @@ edits you list. `*.zip` is gitignored; leave the ZIP uncommitted.
 
 Write `sivacor-workflow.yml` in the repository root, next to the ZIP and not
 inside it, so the user can import it on the submission form. Take the format from
-SIVACOR's skill. Turn network isolation on for every step that doesn't need the
-network.
+SIVACOR's skill. Set network isolation for each step as SIVACOR's skill and the
+images page say for that software.
 
 Match the software version in the README. If it states none, use the newest one
 on the list and note the missing version as a finding. Never put real secrets
