@@ -45,6 +45,20 @@ class TestFindManuscripts(unittest.TestCase):
                              ["AEJApp-2025-0453.R1_Proof_hi.pdf", "AER-2025-0473_AO.pdf",
                               "PDF_Proof.PDF", "pdf_proof.pdf"])
 
+    def test_data_availability_forms_are_not_manuscripts(self):
+        with tempfile.TemporaryDirectory() as d:
+            for name in ("AEJPol-2025-0139_da.pdf", "AEJPol-2025-1055-da.pdf", "AER-2025-0310.R1_DA.pdf",
+                         "JEL-2026-1824-DCAF.pdf", "JEP-2026-1512_DCAF.pdf", "JEP-2026-1512_dcaf_signed.pdf"):
+                Path(d, name).write_text("x")
+            self.assertEqual(m2m.find_manuscripts(d), [])
+
+    def test_names_that_only_start_like_a_form_are_manuscripts(self):
+        with tempfile.TemporaryDirectory() as d:
+            names = ["AER-2025-0473_data_appendix.pdf", "JEP-2026-1519.pdf", "PandP-2025-1035-AO.pdf"]
+            for name in names:
+                Path(d, name).write_text("x")
+            self.assertEqual(m2m.find_manuscripts(d), names)
+
     def test_none(self):
         with tempfile.TemporaryDirectory() as d:
             Path(d, "13071-2.pdf").write_text("x")

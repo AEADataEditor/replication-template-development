@@ -21,7 +21,9 @@ A file counts as the manuscript when its name is
     - PDF_Proof.PDF (any case), or
     - a journal acronym followed by the manuscript number, e.g.
       AEJApp-2025-0453.R1_Proof_hi.pdf or AER-2025-0473_AO.pdf
-Other PDFs (forms, "Data and Code Availability.pdf", 13071-2.pdf) are ignored.
+Other PDFs (forms, "Data and Code Availability.pdf", 13071-2.pdf) are ignored,
+including data and code availability forms named after the manuscript, such as
+AEJPol-2025-0139_da.pdf or JEL-2026-1824-DCAF.pdf.
 
 Options:
     --source-dir DIR   Directory with the PDFs (default: current directory)
@@ -66,6 +68,8 @@ MANUSCRIPT_PATTERNS = (
     re.compile(r"^PDF_Proof.*\.pdf$", re.IGNORECASE),
     re.compile(r"^[A-Za-z]+-\d{4}-\d+.*\.pdf$"),
 )
+# Data and code availability forms: "da" or "dcaf" as a whole part of the name
+FORM_PATTERN = re.compile(r"[_-](da|dcaf)[ ._-]", re.IGNORECASE)
 ENGINES = ("marker", "markitdown")
 DEFAULT_CHECKSUM_FILE = os.path.join("generated", "manuscript.sha256")
 EXIT_NO_CONVERSION = 3
@@ -75,6 +79,8 @@ def find_manuscripts(directory):
     """Sorted names of the manuscript PDFs directly in directory."""
     names = []
     for name in sorted(os.listdir(directory)):
+        if FORM_PATTERN.search(name):
+            continue
         if os.path.isfile(os.path.join(directory, name)) and any(p.match(name) for p in MANUSCRIPT_PATTERNS):
             names.append(name)
     return names
