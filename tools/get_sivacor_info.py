@@ -159,6 +159,11 @@ def artifact_reference(location):
 def artifact_hash(artifact):
     """Return a stable hash string for an artifact, if present."""
     hash_info = artifact.get("trov:hash", {})
+    if isinstance(hash_info, list):
+        # Several hashes (e.g. keyed and plain): prefer the one anybody can check.
+        hashes = [h for h in hash_info if isinstance(h, dict)]
+        hash_info = next((h for h in hashes if h.get("trov:hashAlgorithm") == "sha256"),
+                         hashes[0] if hashes else {})
     if isinstance(hash_info, dict):
         algorithm = hash_info.get("trov:hashAlgorithm", "")
         value = hash_info.get("trov:hashValue", "")

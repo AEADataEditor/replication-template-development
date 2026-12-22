@@ -137,6 +137,8 @@ verify_args=(--jsonld "$jsonld" --output "$integrity_output" --log "$integrity_l
 [[ -n "$package" ]] && verify_args+=(--package "$package")
 [[ -n "${TRO_KEYRING:-}" ]] && verify_args+=(--keyring "$TRO_KEYRING")
 [[ -n "${TRO_FINGERPRINT:-}" ]] && verify_args+=(--fingerprint "$TRO_FINGERPRINT")
+failing_files=$(mktemp)
+verify_args+=(--appendix "$failing_files")
 "$PYTHON" tools/verify_sivacor_tro.py "${verify_args[@]}" $dry_run
 "$PYTHON" tools/get_sivacor_info.py --jsonld "$jsonld" --key sivacor-findings --output "$findings_output" $dry_run
 if [[ "$dry_run" != "--dry-run" ]]
@@ -146,6 +148,12 @@ then
   mv "$tmp_findings" "$findings_output"
 fi
 "$PYTHON" tools/get_sivacor_info.py --jsonld "$jsonld" --key sivacor-appendix --output "$appendix_output" $dry_run
+# List the files that fail the package check, if any, at the end of the appendix.
+if [[ "$dry_run" != "--dry-run" ]]
+then
+  cat "$failing_files" >> "$appendix_output"
+fi
+rm -f "$failing_files"
 
 template_input="$template"
 tmp_template=""

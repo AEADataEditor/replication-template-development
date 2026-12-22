@@ -23,17 +23,26 @@ signature is verified with it, and the summary names where it was found.
 Otherwise the embedded key is used, and the summary says that this shows the
 TRO is self-consistent, not who signed it. --no-key-lookup skips the lookup.
 
+When the package does not match the last arrangement, the summary gives the
+reason (extra, mismatched and missing files, by folder and type), and
+--appendix writes the list of files. The files are compared with the TRO here,
+rather than taken from the tro-utils output, because its "Extra" and "Missing"
+tables swapped meaning in version 0.6.0. Whether the package matches is still
+decided by tro-utils.
+
 The full output of all three commands is written to a log file. A failed or
 unavailable check is reported in the snippet; it does not make this script
 fail, so the rest of the SIVACOR Part B is still generated.
 
 Usage:
     verify_sivacor_tro.py --jsonld <file> [--package <dir>] [--output <md>] [--log <file>]
+                          [--appendix <md>]
                           [--keyring <file>] [--fingerprint <fpr> ...]
                           [--trusted-domain <domain> ...] [--no-key-lookup] [--dry-run]
 """
 
 import argparse
+import hashlib
 import json
 import os
 import re
@@ -44,7 +53,10 @@ import tempfile
 import urllib.error
 import urllib.parse
 import urllib.request
+from collections import Counter
 from importlib import metadata
+
+import get_sivacor_info as gsi
 
 TRO_UTILS = "tro-utils"
 TIMEOUT = 1800
@@ -52,6 +64,21 @@ LOOKUP_TIMEOUT = 30
 TRUSTED_DOMAINS = ("sivacor.org",)
 KOO_BY_EMAIL = "https://keys.openpgp.org/vks/v1/by-email/{}"
 PKG_LINE = re.compile(r"^Verifying that arrangement '([^']+)' matches package contents of '[^']*'\s*(✓|✗)")
+
+# Files that operating systems add on their own: (label, test on the path parts).
+OS_METADATA = (
+    ("`__MACOSX/` (macOS resource forks)", lambda parts: "__MACOSX" in parts[:-1]),
+    ("`._*` (macOS resource forks)", lambda parts: parts[-1].startswith("._")),
+    ("`.DS_Store` (macOS)", lambda parts: parts[-1] == ".DS_Store"),
+    ("`Thumbs.db` (Windows)", lambda parts: parts[-1].lower() == "thumbs.db"),
+    ("`desktop.ini` (Windows)", lambda parts: parts[-1].lower() == "desktop.ini"),
+)
+CATEGORIES = (
+    ("extra", "in the package, but not recorded in the TRO"),
+    ("mismatched", "contents differ from what the TRO recorded"),
+    ("missing", "recorded in the TRO, but not in the package"),
+    ("unchecked", "no SHA-256 hash in the TRO to compare with"),
+)
 
 
 def default_package(jsonld):
@@ -241,6 +268,118 @@ def check_package(jsonld, package):
             "cmd": " ".join(cmd), "results": results, "matched": matched}
 
 
+def sha256_file(path):
+    digest = hashlib.sha256()
+    with open(path, "rb") as fh:
+        for chunk in iter(lambda: fh.read(1024 * 1024), b""):
+            digest.update(chunk)
+    return "sha256:" + digest.hexdigest()
+
+
+def os_metadata(path):
+    """Label of the operating system metadata pattern the path matches, or None."""
+    parts = path.split("/")
+    return next((label for label, test in OS_METADATA if test(parts)), None)
+
+
+def compare_package(jsonld, package, arrangement_id):
+    """Files that differ between the package and one arrangement of the TRO.
+
+    Returns {"extra": [path], "missing": [path], "unchecked": [path],
+    "mismatched": [(path, expected, actual)]}, or None if it can't be compared."""
+    try:
+        with open(jsonld, encoding="utf-8") as fh:
+            root = gsi.get_root_node(json.load(fh))
+        arrangements = root.get("trov:hasArrangement", [])
+        if isinstance(arrangements, dict):
+            arrangements = [arrangements]
+        arrangement = next((a for a in arrangements if a.get("@id") == arrangement_id), None)
+        if arrangement is None:
+            return None
+        recorded = gsi.arrangement_path_map(arrangement, gsi.build_artifact_map(root))
+        present = {}
+        for dirpath, _, files in os.walk(package):
+            for name in files:
+                full = os.path.join(dirpath, name)
+                present[os.path.relpath(full, package).replace(os.sep, "/")] = full
+        mismatched, unchecked = [], []
+        for path in sorted(set(recorded) & set(present)):
+            expected = recorded[path].get("hash", "")
+            if not expected.startswith("sha256:"):
+                unchecked.append(path)
+                continue
+            actual = sha256_file(present[path])
+            if actual != expected:
+                mismatched.append((path, expected, actual))
+    except (OSError, ValueError):
+        return None
+    return {"extra": sorted(set(present) - set(recorded)), "mismatched": mismatched,
+            "missing": sorted(set(recorded) - set(present)), "unchecked": unchecked}
+
+
+def last_arrangement(pkg):
+    """(id, matches) of the last arrangement tro-utils checked, or None."""
+    return max(pkg["results"], key=lambda r: gsi.arrangement_sort_key({"id": r[0]}), default=None)
+
+
+def category_paths(diff, category):
+    return [item[0] if category == "mismatched" else item for item in diff[category]]
+
+
+def count_list(counter):
+    return ", ".join(f"{label} ({n})" for label, n in sorted(counter.items(), key=lambda kv: (-kv[1], kv[0])))
+
+
+def format_reason(diff):
+    """Summary lines: why the package does not match the last arrangement."""
+    if diff is None or not any(diff.values()):
+        return ["    - The differing files could not be determined; see `sivacor-tro-verification.log`."]
+    out = []
+    for category, meaning in CATEGORIES:
+        paths = category_paths(diff, category)
+        if not paths:
+            if category != "unchecked":
+                out.append(f"    - 0 {category} files")
+            continue
+        out.append(f"    - {gsi.pluralize(len(paths), category + ' file')} ({meaning}):")
+        metadata_files = Counter(filter(None, map(os_metadata, paths)))
+        other = [p for p in paths if not os_metadata(p)]
+        if metadata_files:
+            out.append(f"      - operating system metadata: {count_list(metadata_files)}")
+        if other:
+            folders = Counter(f"`{p.split('/')[0]}/`" if "/" in p else "top level" for p in other)
+            types = Counter(f"`{gsi.file_suffix(p)}`" if gsi.file_suffix(p) else "no extension" for p in other)
+            out.append(f"      - by folder: {count_list(folders)}")
+            out.append(f"      - by file type: {count_list(types)}")
+    if all(os_metadata(p) for category, _ in CATEGORIES for p in category_paths(diff, category)):
+        out.append("    - **All of these are operating system metadata files.** All other files match.")
+    out.append("    - The files are listed in the Appendix, *Files failing the package check*.")
+    return out
+
+
+def format_appendix(diff, arrangement_id):
+    """Appendix section listing the files that differ from the last arrangement."""
+    if diff is None or not any(diff.values()):
+        return ""
+    out = ["", "#### Files failing the package check (last arrangement)", "",
+           f"Files that differ between the package and `{arrangement_id}`, the last arrangement recorded in the TRO.", ""]
+    for category, meaning in CATEGORIES:
+        if not diff[category]:
+            continue
+        out += [f"**{category.capitalize()}** ({meaning}):", ""]
+        collapsed = Counter(filter(None, map(os_metadata, category_paths(diff, category))))
+        out += [f"- {label}: {gsi.pluralize(n, 'file')}" for label, n in sorted(collapsed.items())]
+        for item in diff[category]:
+            path = item[0] if category == "mismatched" else item
+            if os_metadata(path):
+                continue
+            out.append(f"- `{path}`")
+            if category == "mismatched":
+                out += [f"  - expected: `{item[1]}`", f"  - actual: `{item[2]}`"]
+        out.append("")
+    return "\n".join(out)
+
+
 def box(ok):
     return "- [x]" if ok else "- [ ]"
 
@@ -303,9 +442,15 @@ def format_markdown(jsonld, package, ts, sig, pkg, version):
     line = f"{box(pkg['ok'])} Package contents: (`tro-utils verify-package -v`): "
     if pkg["ran"] and pkg["results"]:
         out.append(line + f"Comparing manifest against files in `{pkgdir}`:")
+        last = last_arrangement(pkg)
         for arrangement, ok in pkg["results"]:
-            out.append(f"  - arrangement '{arrangement}' matches package contents of "
-                       f"'{pkgdir}' {'✓' if ok else '✗'}")
+            line = (f"  - arrangement '{arrangement}' matches package contents of "
+                    f"'{pkgdir}' {'✓' if ok else '✗'}")
+            if not ok and arrangement != last[0]:
+                line += " (an earlier state of the package, not expected to match)"
+            out.append(line)
+            if not ok and arrangement == last[0]:
+                out += format_reason(pkg.get("diff"))
     else:
         out.append(line + failure(pkg))
     out.append("")
@@ -325,6 +470,8 @@ def main(argv=None):
     parser.add_argument("--package", help="Package directory (default: <parent of tro/>/project, else <parent of tro/>)")
     parser.add_argument("--output", help="Markdown snippet to write (default: stdout)")
     parser.add_argument("--log", help="File for the full output of the tro-utils commands")
+    parser.add_argument("--appendix", help="File for the list of files failing the package check"
+                                           " (empty if the last arrangement matches)")
     parser.add_argument("--keyring", help="Key file to verify the signature with, instead of the embedded key")
     parser.add_argument("--fingerprint", action="append", default=[],
                         help="Fingerprint the signing key must have (repeatable)")
@@ -365,6 +512,9 @@ def main(argv=None):
                     sig["lookup_tried"] = True
         pkg = check_package(args.jsonld, package)
 
+    last = last_arrangement(pkg)
+    if last and not last[1]:
+        pkg["diff"] = compare_package(args.jsonld, package, last[0])
     log = None if args.dry_run else args.log
     md = format_markdown(args.jsonld, package, ts, sig, pkg, tro_utils_version())
     if args.dry_run or not args.output:
@@ -372,6 +522,9 @@ def main(argv=None):
     else:
         with open(args.output, "w", encoding="utf-8") as fh:
             fh.write(md + "\n")
+    if args.appendix and not args.dry_run:
+        with open(args.appendix, "w", encoding="utf-8") as fh:
+            fh.write(format_appendix(pkg.get("diff"), last[0] if last else ""))
     if log:
         with open(log, "w", encoding="utf-8") as fh:
             fh.write(format_log([c for c in (ts, lookup, sig, pkg) if c and c["cmd"]]))

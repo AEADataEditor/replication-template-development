@@ -20,6 +20,27 @@ Runs the three integrity checks of [`tro-utils`](https://pypi.org/project/tro-ut
 
 The summary lists every arrangement with ✓ or ✗; the package normally matches the last arrangement (the state after SIVACOR ran the workflow), not the first one. Paths in the summary are relative to the deposit root (the directory that holds `tro/`, e.g. `254490/`), since that is all the reader of the report sees.
 
+Earlier arrangements are earlier states of the package (for example, before the code ran), so they are marked as not expected to match.
+
+(verify-sivacor-package-failure)=
+
+### When the package does not match the last arrangement
+
+The summary then gives the reason: the number of files in each category, by top-level folder and file type.
+
+| Category | Meaning |
+|---|---|
+| extra | in the package, but not recorded in the TRO |
+| mismatched | contents differ from what the TRO recorded |
+| missing | recorded in the TRO, but not in the package |
+| unchecked | in both, but the TRO has no SHA-256 hash to compare with (keyed hashes only); shown only if there are any |
+
+Files that operating systems add on their own (`__MACOSX/`, `._*`, `.DS_Store`, `Thumbs.db`, `desktop.ini`) are counted separately. If they are the only files that differ, the summary says so, but the check is still reported as failed.
+
+`--appendix` writes the list of files, with the expected and actual hash of each mismatched file. `generate_sivacor_partb.sh` adds it to the end of `generated/sivacor-partb-appendix.md`. Operating system files are only counted there, not listed.
+
+`tro-utils` decides whether the package matches. The script itself works out which files differ, by comparing the package with the TRO, because the "Extra" and "Missing" tables of `tro-utils` swapped meaning in version 0.6.0. In the log file, versions before 0.6.0 list files that are only in the package as "Missing".
+
 ### Signing key
 
 The TRO embeds the public key it was signed with. Checking the signature with that key only shows that the TRO is self-consistent: anyone could sign a TRO with their own key and embed it. So, unless `--keyring` or `--fingerprint` is given, the script first looks for the embedded key published outside the TRO:
@@ -56,6 +77,7 @@ A failed check, a check that could not run (for example, `openssl` missing for t
 
 ```bash
 python3 tools/verify_sivacor_tro.py --jsonld <tro.jsonld> [--package <dir>] [--output <file.md>] [--log <file>]
+                                    [--appendix <file.md>]
                                     [--keyring <file>] [--fingerprint <fpr> ...]
                                     [--trusted-domain <domain> ...] [--no-key-lookup] [--dry-run]
 ```
@@ -66,6 +88,7 @@ python3 tools/verify_sivacor_tro.py --jsonld <tro.jsonld> [--package <dir>] [--o
 - `--package <dir>` - The replication package to check. Default: `project/` next to the TRO's `tro/` directory if it exists (e.g. `254490/tro/tro-*.jsonld` -> `254490/project`), otherwise the parent of `tro/`.
 - `--output <file>` - Markdown summary to write. Default: stdout.
 - `--log <file>` - File for the full output of the three `tro-utils` commands, including the verbose package comparison.
+- `--appendix <file>` - File for the list of files that fail the package check. Empty if the package matches the last arrangement.
 - `--keyring <file>` - Key file to verify the signature with, instead of the key embedded in the TRO.
 - `--fingerprint <fpr>` - Full fingerprint the signing key must have. Can be given more than once.
 - `--trusted-domain <domain>` - Domain whose e-mail addresses the embedded key is looked up for. Can be given more than once. Default: `sivacor.org`.
@@ -74,7 +97,7 @@ python3 tools/verify_sivacor_tro.py --jsonld <tro.jsonld> [--package <dir>] [--o
 
 ## Requirements
 
-- `tro-utils`, pinned in `requirements-sivacor.txt` (0.5.4 or later is needed for `verify-signature`). The version is pinned because `tro-utils` changes often.
+- `tro-utils`, from `requirements-sivacor.txt` (0.5.4 or later is needed for `verify-signature`). The version is not pinned, because `tro-utils` changes often and SIVACOR signs TROs with recent versions. The summary names the version used.
 - `openssl` (timestamp check) and `gpg` (signature check and WKD lookup) on `PATH`.
 - Outbound HTTPS to the trusted domain and to `keys.openpgp.org` for the key lookup (optional: without it, the embedded key is used). See [Network access](#verify-sivacor-network).
 
@@ -94,15 +117,27 @@ python3 tools/verify_sivacor_tro.py --jsonld 254490/tro/tro-6af5a3ec6ea1ea8a5106
 ```markdown
 ### Integrity of the SIVACOR package
 
-Checked with `tro-utils` 0.5.4 against `tro/tro-6af5a3ec6ea1ea8a51069ee3.jsonld`
+Checked with `tro-utils` 0.7.0 against `tro/tro-6af5a3ec6ea1ea8a51069ee3.jsonld`
 
 - [x] TRO Timestamp confirmed.
 - [x] TRO Signature: confirmed, signed by Admin SIVACOR <admin@sivacor.org> (key `F7DB48539F207AD4612DC408D8BB2071862AFF4A`).
   - Signing key confirmed: published in the Web Key Directory (WKD) of sivacor.org for `admin@sivacor.org`, with the fingerprint of the key embedded in the TRO.
 - [x] Package contents: (`tro-utils verify-package -v`): Comparing manifest against files in `project/`:
-  - arrangement 'arrangement/0' matches package contents of 'project/' ✗
-  - arrangement 'arrangement/1' matches package contents of 'project/' ✗
+  - arrangement 'arrangement/0' matches package contents of 'project/' ✗ (an earlier state of the package, not expected to match)
+  - arrangement 'arrangement/1' matches package contents of 'project/' ✗ (an earlier state of the package, not expected to match)
   - arrangement 'arrangement/2' matches package contents of 'project/' ✓
+```
+
+If the last arrangement does not match, the reason follows it:
+
+```markdown
+  - arrangement 'arrangement/1' matches package contents of 'project/' ✗
+    - 0 extra files
+    - 0 mismatched files
+    - 78 missing files (recorded in the TRO, but not in the package):
+      - operating system metadata: `__MACOSX/` (macOS resource forks) (78)
+    - **All of these are operating system metadata files.** All other files match.
+    - The files are listed in the Appendix, *Files failing the package check*.
 ```
 
 ## See Also

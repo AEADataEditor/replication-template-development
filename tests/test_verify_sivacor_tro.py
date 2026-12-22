@@ -5,6 +5,7 @@
 # Licensed under the BSD 3-Clause License; see the LICENSE file at the repository root.
 
 """Tests for verify_sivacor_tro.py. Run: python3 tests/test_verify_sivacor_tro.py"""
+import hashlib
 import json
 import os
 import sys
@@ -202,6 +203,12 @@ class VerifyTest(unittest.TestCase):
         self.assertIn("Error: Signature verification failed", md)
         self.assertEqual(md.count("✗"), 2)
 
+    def test_earlier_arrangement_is_not_expected_to_match(self):
+        _, md, _, _, _ = self.run_main({
+            "verify-timestamp": (0, TS_OK), "verify-signature": (0, SIG_OK), "verify-package": (0, PKG_OK)})
+        self.assertIn("'project/' ✗ (an earlier state of the package, not expected to match)", md)
+        self.assertNotIn("extra file", md)
+
     def test_tro_utils_missing(self):
         with Deposit() as dep, mock.patch.object(vst.shutil, "which", return_value=None), \
                 mock.patch.object(vst, "run") as run:
@@ -220,6 +227,97 @@ class VerifyTest(unittest.TestCase):
 
     def test_missing_jsonld_is_an_error(self):
         self.assertEqual(vst.main(["--jsonld", "/nonexistent/tro.jsonld"]), 1)
+
+
+class PackageComparisonTest(unittest.TestCase):
+    """Why the package does not match the last arrangement."""
+
+    def setUp(self):
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        self.root = tmp.name
+        os.makedirs(os.path.join(self.root, "tro"))
+        self.package = os.path.join(self.root, "project")
+        self.jsonld = os.path.join(self.root, "tro", "tro-x.jsonld")
+
+    def deposit(self, recorded, present, algorithm="sha256"):
+        """recorded and present are {path: content}; arrangement/1 records the first."""
+        artifacts, locations = [], []
+        for i, (path, content) in enumerate(recorded.items()):
+            digest = hashlib.sha256(content.encode()).hexdigest()
+            artifacts.append({"@id": f"a/{i}", "trov:hash": {"trov:hashAlgorithm": algorithm, "trov:hashValue": digest}})
+            locations.append({"trov:path": path, "trov:artifact": {"@id": f"a/{i}"}})
+        with open(self.jsonld, "w") as fh:
+            json.dump({"@graph": [{"@id": "tro", "trov:hasComposition": {"trov:hasArtifact": artifacts},
+                                   "trov:hasArrangement": [
+                                       {"@id": "arrangement/0", "trov:hasArtifactLocation": []},
+                                       {"@id": "arrangement/1", "trov:hasArtifactLocation": locations}]}]}, fh)
+        for path, content in present.items():
+            full = os.path.join(self.package, path)
+            os.makedirs(os.path.dirname(full), exist_ok=True)
+            with open(full, "w") as fh:
+                fh.write(content)
+
+    def report(self):
+        """(summary, appendix) of main() when tro-utils matches no arrangement."""
+        out, appendix = (os.path.join(self.root, n) for n in ("out.md", "appendix.md"))
+        outputs = {"verify-timestamp": (0, TS_OK), "verify-signature": (0, SIG_OK), "verify-package": (1, PKG_NONE)}
+        with mock.patch.object(vst.shutil, "which", return_value="/bin/tro-utils"), \
+                mock.patch.object(vst, "run", side_effect=fake_run(outputs)):
+            vst.main(["--jsonld", self.jsonld, "--output", out, "--appendix", appendix, "--no-key-lookup"])
+        with open(out) as fh, open(appendix) as fh2:
+            return fh.read(), fh2.read()
+
+    def test_categories(self):
+        self.deposit({"same.do": "1", "out/t.csv": "old", "README.pdf": "r"},
+                     {"same.do": "1", "out/t.csv": "new", "notes.txt": "n"})
+        diff = vst.compare_package(self.jsonld, self.package, "arrangement/1")
+        self.assertEqual(diff["extra"], ["notes.txt"])
+        self.assertEqual(diff["missing"], ["README.pdf"])
+        self.assertEqual([m[0] for m in diff["mismatched"]], ["out/t.csv"])
+        self.assertEqual(diff["unchecked"], [])
+
+    def test_summary_and_appendix(self):
+        self.deposit({"out/t.csv": "old", "README.pdf": "r"}, {"out/t.csv": "new", "notes": "n"})
+        md, appendix = self.report()
+        self.assertIn("- [ ] Package contents", md)
+        self.assertIn("    - 1 extra file (in the package, but not recorded in the TRO):\n"
+                      "      - by folder: top level (1)\n      - by file type: no extension (1)", md)
+        self.assertIn("    - 1 mismatched file (contents differ from what the TRO recorded):\n"
+                      "      - by folder: `out/` (1)\n      - by file type: `csv` (1)", md)
+        self.assertIn("    - 1 missing file (recorded in the TRO, but not in the package):", md)
+        self.assertEqual(md.count("not expected to match"), 1)
+        self.assertNotIn("All of these are operating system", md)
+        self.assertIn("#### Files failing the package check (last arrangement)", appendix)
+        self.assertIn(f"- `out/t.csv`\n  - expected: `sha256:{hashlib.sha256(b'old').hexdigest()}`\n"
+                      f"  - actual: `sha256:{hashlib.sha256(b'new').hexdigest()}`", appendix)
+        self.assertIn("- `README.pdf`", appendix)
+
+    def test_only_os_metadata_is_said_but_still_fails(self):
+        self.deposit({"a.do": "1", "__MACOSX/._a.do": "x", "__MACOSX/sub/._b": "x"}, {"a.do": "1", "d/.DS_Store": "x"})
+        md, appendix = self.report()
+        self.assertIn("- [ ] Package contents", md)
+        self.assertIn("    - 0 mismatched files", md)
+        self.assertIn("operating system metadata: `__MACOSX/` (macOS resource forks) (2)", md)
+        self.assertIn("**All of these are operating system metadata files.**", md)
+        self.assertIn("- `__MACOSX/` (macOS resource forks): 2 files", appendix)
+        self.assertNotIn("._a.do", appendix)
+
+    def test_keyed_hashes_are_unchecked(self):
+        self.deposit({"a.do": "1"}, {"a.do": "1"}, algorithm="hmac-sha256")
+        md, appendix = self.report()
+        self.assertIn("    - 1 unchecked file (no SHA-256 hash in the TRO to compare with):", md)
+        self.assertIn("**Unchecked**", appendix)
+
+    def test_no_difference_found_points_to_log(self):
+        self.deposit({"a.do": "1"}, {"a.do": "1"})
+        md, appendix = self.report()
+        self.assertIn("could not be determined; see `sivacor-tro-verification.log`", md)
+        self.assertEqual(appendix, "")
+
+    def test_unknown_arrangement(self):
+        self.deposit({"a.do": "1"}, {"a.do": "1"})
+        self.assertIsNone(vst.compare_package(self.jsonld, self.package, "arrangement/9"))
 
 
 if __name__ == "__main__":
