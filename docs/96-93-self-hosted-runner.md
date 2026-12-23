@@ -96,7 +96,7 @@ The runner's status in **Workspace runners** should change to **Online**.
 
 1. Create a test repository from the template branch that carries `p-pii-checker` (with `aeagit-create`, giving it the branch), or use an existing `aearep-NNNN` repository whose `bitbucket-pipelines.yml` has the pipeline.
 2. Make sure `config.yml` names the deposit (`openicpsr`, `zenodo`, `dataverse` or `worldbank`), or run `1-populate-from-icpsr` first, which fills it in. `p-pii-checker` downloads the deposit itself.
-3. In the repository, go to **Pipelines > Run pipeline**, pick the branch, choose **custom: p-pii-checker**, and set `jiraticket` (leave `PiiModel` and `PiiCheckerRef` at their defaults).
+3. In the repository, go to **Pipelines > Run pipeline**, pick the branch, choose **custom: p-pii-checker**, and set `jiraticket` (leave `PiiModel`, `PiiCheckerRef` and `PiiThink` at their defaults; set `PiiThink` to `true` only to let the model reason before answering, which takes 3 to 4 times as long).
 4. Check that:
    - the step ran on the self-hosted runner (the step details name the runner; `docker ps` on the machine shows a `python:3.12` container while it runs);
    - the log shows `run_pii_checker: loading gemma4-26b on http://.../v1` and `gemma4-26b generates N tokens/s`, followed by pii-checker's progress;

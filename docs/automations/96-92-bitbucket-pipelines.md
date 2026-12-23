@@ -454,6 +454,7 @@ Runs multiple scanners concurrently for maximum efficiency:
 - `PiiMinTokensPerSec` - Slowest acceptable speed of the loaded model, in tokens per second; `0` skips the check (default: empty, which means `40`)
 - `PiiWaitMinutes` - How long to keep measuring a model that is too slow before giving up (default: `30`)
 - `PiiRetryMinutes` - Pause between those measurements (default: `5`)
+- `PiiThink` - Let the model think (reason) before answering: `false` or `true` (default: `false`; in a small test, thinking made runs 3 to 4 times slower and changed no direct-PII flag, though some borderline flags differed)
 
 **Pipeline Steps**:
 - **Runner**: self-hosted, labels `self.hosted`, `linux`, `pii`. **Image**: `python:3.12`. **max-time**: 360 minutes
