@@ -36,7 +36,7 @@
 #   PiiWaitMinutes   how long to keep measuring again for that speed (default: 30)
 #   PiiRetryMinutes  pause between measurements (default: 5)
 #   PiiThink         let the model think before answering: false or true (default:
-#                    false; thinking made runs 3-4 times slower without changing results)
+#                    false; 3-4 times slower, same direct-PII flags in a small test)
 #   LLM_ENDPOINT     root URL of the LLM server, without /v1 (default: OLLAMA_ENDPOINTS,
 #                    the older name, else the step container's gateway, port 11434)
 #   OPENAI_API_KEY   sent to the server; local servers ignore it (default: a placeholder)

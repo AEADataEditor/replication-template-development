@@ -38,8 +38,10 @@ Jira comment. (The OpenAI API has no way to unload or reload a model, so the
 script can only wait for whatever slows it down to go away.)
 
 --think (the PiiThink pipeline variable) says whether the model "thinks"
-(reasons before answering): false by default, since thinking made runs 3 to 4
-times slower in our tests without changing the results. It goes to
+(reasons before answering): false by default. In a small test (one package, 21
+columns), thinking made runs 3 to 4 times slower and changed no direct-PII
+flag, though some borderline flags differed; off is also how the earlier
+Ollama-based runs worked. It goes to
 pii-checker as LLM_THINK, which sends it as chat_template_kwargs.enable_thinking
 (llama.cpp honours it), and the script's own requests use the same setting, so
 the speed is measured the way pii-checker will run. The speed counts every
