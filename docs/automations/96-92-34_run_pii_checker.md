@@ -8,7 +8,7 @@
 
 **Called from [bitbucket-pipelines.yml](https://github.com/AEADataEditor/replication-template/blob/master/bitbucket-pipelines.yml):**
 
-- [`p-pii-checker`](#pipeline-p-pii-checker), step "Run pii-checker on the self-hosted runner": [line 613](https://github.com/AEADataEditor/replication-template/blob/master/bitbucket-pipelines.yml#L613)
+- [`p-pii-checker`](#pipeline-p-pii-checker), step "Run pii-checker on the self-hosted runner": [line 618](https://github.com/AEADataEditor/replication-template/blob/master/bitbucket-pipelines.yml#L618)
 :::
 <!-- END pipeline-callers -->
 
@@ -54,6 +54,7 @@ If most of a model sits on the CPU (for example because the GPU memory was in us
 - `PiiMinTokensPerSec` - Slowest acceptable generation speed, in tokens per second; `0` skips the check (default: `40`; `gemma4-26b` makes about 100 on two RTX 3060 GPUs). What is fast enough depends on the model and the machine: compare the speed the step logs ("... generates N tokens/s") when the model is on the GPU and when it is not.
 - `PiiWaitMinutes` - How long to keep measuring a model that is too slow (default: `30`).
 - `PiiRetryMinutes` - Pause between measurements (default: `5`).
+- `PiiThink` - Whether the model thinks (reasons) before answering: `false` or `true` (default: `false`). Thinking made runs 3 to 4 times slower in our tests without changing the results. Passed to pii-checker as `LLM_THINK` (pii-checker 0.6.0 or later); the speed measurement uses the same setting.
 - `LLM_ENDPOINT` - Root URL of the LLM server, without `/v1`, for example `http://192.168.1.4:11434` (default: `OLLAMA_ENDPOINTS`, the older name, else the default gateway, port 11434).
 - `OPENAI_API_KEY` - Sent to the server; local servers ignore it (default: a placeholder).
 - `openICPSRID`, `WorldBankID`, `DataverseID`, `ZenodoID` - Set by `tools/resolve_project_id.sh`; the first one set picks the downloader.

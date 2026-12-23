@@ -591,6 +591,11 @@ pipelines:
             default: "30"
           - name: PiiRetryMinutes
             default: "5"
+          - name: PiiThink   # let the model think before answering: 3-4 times slower, same results in our tests
+            default: "false"
+            allowed-values:
+              - "false"
+              - "true"
       - step:
           name: Run pii-checker on the self-hosted runner
           runs-on:   # the runner on the machine that serves the LLM; no other runner has these labels

@@ -35,6 +35,8 @@
 #                    0 skips the check (default: tools/run_pii_checker.py's)
 #   PiiWaitMinutes   how long to keep measuring again for that speed (default: 30)
 #   PiiRetryMinutes  pause between measurements (default: 5)
+#   PiiThink         let the model think before answering: false or true (default:
+#                    false; thinking made runs 3-4 times slower without changing results)
 #   LLM_ENDPOINT     root URL of the LLM server, without /v1 (default: OLLAMA_ENDPOINTS,
 #                    the older name, else the step container's gateway, port 11434)
 #   OPENAI_API_KEY   sent to the server; local servers ignore it (default: a placeholder)
@@ -82,4 +84,5 @@ rm -f generated/pii_checker_summary.txt   # a previous run's, which a failure mu
     --checker-dir "$work/pii-checker" --model "${PiiModel:-gemma4-26b}" \
     ${PiiMinTokensPerSec:+--min-tokens-per-sec "$PiiMinTokensPerSec"} \
     --wait-minutes "${PiiWaitMinutes:-30}" --retry-minutes "${PiiRetryMinutes:-5}" \
+    --think "${PiiThink:-false}" \
     --summary-file generated/pii_checker_summary.txt

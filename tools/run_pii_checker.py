@@ -37,14 +37,18 @@ the model is fast enough or --wait-minutes have passed; then it gives up
 Jira comment. (The OpenAI API has no way to unload or reload a model, so the
 script can only wait for whatever slows it down to go away.)
 
-The speed counts every generated token, including those of the model's
-"thinking", if the server has it switched on; for a speed measurement that
-does not matter.
+--think (the PiiThink pipeline variable) says whether the model "thinks"
+(reasons before answering): false by default, since thinking made runs 3 to 4
+times slower in our tests without changing the results. It goes to
+pii-checker as LLM_THINK, which sends it as chat_template_kwargs.enable_thinking
+(llama.cpp honours it), and the script's own requests use the same setting, so
+the speed is measured the way pii-checker will run. The speed counts every
+generated token, including those of the thinking.
 
 Usage:
     python3 tools/run_pii_checker.py DIRECTORY --checker-dir PATH [--model NAME]
         [--endpoint URL] [--full-dir DIR] [--output-dir DIR] [--summary-file FILE]
-        [--min-tokens-per-sec N] [--wait-minutes N] [--retry-minutes N]
+        [--min-tokens-per-sec N] [--wait-minutes N] [--retry-minutes N] [--think false|true]
 
 Run it with a Python that has pii-checker's requirements and the openai
 package installed (it runs pii-checker with the same interpreter);
@@ -135,24 +139,25 @@ def list_models(base):
     return [m['id'] for m in api(base, '/models').get('data', []) if m.get('id')]
 
 
-def chat(base, model, prompt, max_tokens, timeout):
+def chat(base, model, prompt, max_tokens, timeout, think=False):
     return api(base, '/chat/completions',
                {'model': model, 'messages': [{'role': 'user', 'content': prompt}],
-                'max_tokens': max_tokens, 'temperature': 0, 'stream': False}, timeout)
+                'max_tokens': max_tokens, 'temperature': 0, 'stream': False,
+                'chat_template_kwargs': {'enable_thinking': think}}, timeout)
 
 
-def warm_up(base, model, timeout=WARMUP_TIMEOUT):
+def warm_up(base, model, timeout=WARMUP_TIMEOUT, think=False):
     """A tiny request, which makes a server that loads models on demand load it."""
-    chat(base, model, 'Reply with OK.', 8, timeout)
+    chat(base, model, 'Reply with OK.', 8, timeout, think)
 
 
-def measure_speed(base, model, timeout=BENCH_TIMEOUT, clock=time.monotonic):
+def measure_speed(base, model, timeout=BENCH_TIMEOUT, clock=time.monotonic, think=False):
     """Tokens per second generated for a short fixed prompt: llama.cpp's own
     figure (timings.predicted_per_second) if the server gives one, else the
     completion tokens divided by the time the request took. Both count the
     tokens of the model's thinking too."""
     start = clock()
-    result = chat(base, model, BENCH_PROMPT, BENCH_TOKENS, timeout)
+    result = chat(base, model, BENCH_PROMPT, BENCH_TOKENS, timeout, think)
     elapsed = clock() - start
     rate = (result.get('timings') or {}).get('predicted_per_second')
     if rate:
@@ -162,7 +167,7 @@ def measure_speed(base, model, timeout=BENCH_TIMEOUT, clock=time.monotonic):
 
 
 def wait_for_speed(base, model, min_rate, wait_minutes, retry_minutes,
-                   clock=time.monotonic, sleep=time.sleep, log=None):
+                   clock=time.monotonic, sleep=time.sleep, log=None, think=False):
     """Measures the speed of the model; while it is below min_rate, waits
     retry_minutes and measures again, for up to wait_minutes. Returns
     (ok, message)."""
@@ -170,7 +175,7 @@ def wait_for_speed(base, model, min_rate, wait_minutes, retry_minutes,
     deadline = clock() + wait_minutes * 60
     best = 0.0
     while True:
-        rate = measure_speed(base, model)
+        rate = measure_speed(base, model, think=think)
         best = max(best, rate)
         if rate >= min_rate:
             return True, f"{model} generates {rate:.1f} tokens/s (minimum {min_rate:g})"
@@ -252,6 +257,8 @@ def parse_args(argv):
                         help='how long to keep trying for that speed (default: %(default)s)')
     parser.add_argument('--retry-minutes', type=float, default=5,
                         help='pause between attempts (default: %(default)s)')
+    parser.add_argument('--think', choices=('false', 'true'), default='false',
+                        help='let the model think before answering; slower (default: %(default)s)')
     return parser.parse_args(argv)
 
 
@@ -262,6 +269,7 @@ def main(argv=None):
         return 2
 
     base = base_url(resolve_endpoint(args.endpoint))
+    think = args.think == 'true'
     try:
         models = list_models(base)
     except (OSError, ValueError) as e:
@@ -275,14 +283,14 @@ def main(argv=None):
         return 1
     print(f"run_pii_checker: loading {args.model} on {base}", file=sys.stderr)
     try:
-        warm_up(base, args.model)
+        warm_up(base, args.model, think=think)
     except (OSError, ValueError) as e:
         print(f"run_pii_checker: could not load {args.model} on {base}: {e}", file=sys.stderr)
         return 1
     if args.min_tokens_per_sec > 0:
         try:
             ok, message = wait_for_speed(base, args.model, args.min_tokens_per_sec,
-                                         args.wait_minutes, args.retry_minutes)
+                                         args.wait_minutes, args.retry_minutes, think=think)
         except (OSError, ValueError) as e:
             print(f"run_pii_checker: could not measure the speed of {args.model}: {e}", file=sys.stderr)
             return 1
@@ -291,7 +299,7 @@ def main(argv=None):
             write_summary(args.summary_file, message)
             return SLOW
 
-    env = dict(os.environ, LLM_PROVIDER='openai', LLM_MODEL=args.model, OPENAI_BASE_URL=base,
+    env = dict(os.environ, LLM_PROVIDER='openai', LLM_MODEL=args.model, OPENAI_BASE_URL=base, LLM_THINK=args.think,
                OPENAI_API_KEY=os.environ.get('OPENAI_API_KEY') or PLACEHOLDER_KEY)
     run = subprocess.run(
         [sys.executable, os.path.join(args.checker_dir, 'interface.py'),
@@ -315,7 +323,8 @@ def main(argv=None):
     shutil.move(produced[RESULTS], full_path)
     shutil.move(produced[NODETAILS], nodetails_path)
 
-    summary = summarize(read_overview(nodetails_path), args.model, nodetails_path, full_path)
+    model_label = f"{args.model}, thinking {'on' if think else 'off'}"
+    summary = summarize(read_overview(nodetails_path), model_label, nodetails_path, full_path)
     print(summary)
     write_summary(args.summary_file, summary)
     return 0

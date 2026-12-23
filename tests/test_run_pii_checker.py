@@ -36,6 +36,8 @@ assert '--strip-details' in sys.argv and os.environ['LLM_PROVIDER'] == 'openai'
 assert sys.argv[sys.argv.index('--model') + 1] == os.environ['LLM_MODEL']
 assert os.environ['OPENAI_BASE_URL'].endswith('/v1') and os.environ['OPENAI_API_KEY']
 package = sys.argv[1]
+with open('think.txt', 'w') as f:  # in the checker directory, the working directory
+    f.write(os.environ['LLM_THINK'])
 if os.environ.get('STUB_FAIL'):
     sys.exit(0)  # pii-checker logs a failed package and exits 0
 for name, extra in (('pii_checker_results.xlsx', 'Jane Doe'), ('pii_checker_results-nodetails.xlsx', None)):
@@ -312,7 +314,28 @@ class TestMain(unittest.TestCase):
         wait_for_speed = mock.patch.object(run_pii_checker, 'wait_for_speed', return_value=(True, 'fast')).start()
         self.assertEqual(self.run_main('--min-tokens-per-sec', '20', '--wait-minutes', '10',
                                        '--retry-minutes', '2'), 0)
-        wait_for_speed.assert_called_once_with(self.fake.endpoint + '/v1', 'gemma4-26b', 20.0, 10.0, 2.0)
+        wait_for_speed.assert_called_once_with(self.fake.endpoint + '/v1', 'gemma4-26b', 20.0, 10.0, 2.0,
+                                               think=False)
+
+    def think_sent(self):
+        with open(os.path.join(self.checker, 'think.txt')) as f:
+            return f.read()
+
+    def test_thinking_is_off_by_default(self):
+        self.assertEqual(self.run_main(), 0)
+        self.assertEqual(self.think_sent(), 'false')
+        for body in self.fake.chats():  # warm-up and speed measurement
+            self.assertEqual(body['chat_template_kwargs'], {'enable_thinking': False})
+        with open('summary.txt') as f:
+            self.assertIn('thinking off', f.read())
+
+    def test_thinking_on(self):
+        self.assertEqual(self.run_main('--think', 'true'), 0)
+        self.assertEqual(self.think_sent(), 'true')
+        for body in self.fake.chats():
+            self.assertEqual(body['chat_template_kwargs'], {'enable_thinking': True})
+        with open('summary.txt') as f:
+            self.assertIn('thinking on', f.read())
 
     def test_too_slow_writes_the_reason_and_skips_pii_checker(self):
         self.fake.tokens_per_sec = 3.0
