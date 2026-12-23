@@ -457,7 +457,7 @@ Runs multiple scanners concurrently for maximum efficiency:
 - `PiiThink` - Let the model think (reason) before answering: `false` or `true` (default: `false`; in a small test, thinking made runs 3 to 4 times slower and changed no direct-PII flag, though some borderline flags differed)
 
 **Pipeline Steps**:
-- **Runner**: self-hosted, labels `self.hosted`, `linux`, `pii`. **Image**: `python:3.12`. **max-time**: 360 minutes
+- **Runner**: self-hosted, labels `self.hosted`, `linux`, `pii`. **Image**: `python:3.12`. **max-time**: 720 minutes (Bitbucket's maximum)
 - Runs `34_run_pii_checker.sh`, which downloads the deposit into a scratch directory outside the repository and checks it with pii-checker; the checked-out code is left alone
 - Before the check, measures how fast the model generates. A model that sits mostly on the CPU (because the GPU memory was in use when it loaded) is measured again every `PiiRetryMinutes`; after `PiiWaitMinutes` without reaching `PiiMinTokensPerSec`, the step gives up and the "aborted" comment says why
 - Keeps the full results, which contain values from the data, as an artifact of the pipeline run, `pii-checker-full/pii_checker_results.xlsx` (14 days; never committed). The "completed" comment links to the run and says until when the file can be downloaded
