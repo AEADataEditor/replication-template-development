@@ -115,7 +115,7 @@ The runner's status in **Workspace runners** should change to **Online**.
 | `pii-checker did not run: gemma4-26b generated at most ... tokens/s` | The model stayed mostly on the CPU for `PiiWaitMinutes`, probably because the GPU memory was in use by something else. Run the pipeline again once the GPU is free, choose a smaller `PiiModel`, or lower `PiiMinTokensPerSec` to accept the slower run. |
 | The step runs for hours, and `llama-server` uses many CPU cores | The model is mostly on the CPU. If `PiiMinTokensPerSec` is `0`, nothing stops this: cancel the step, free the GPU, restart the LLM server so it places the model afresh, and run the pipeline again. |
 | `pii-checker did not write ...` | pii-checker failed on the package. Its log above the message says why (for example, a `.rar` archive, or no files). |
-| The step stops after 360 minutes | A very large deposit. Raise `max-time` (up to 720) in `bitbucket-pipelines.yml`. |
+| The step stops after 720 minutes | A very large deposit. 720 minutes is the most Bitbucket allows for a step (`max-time` in `bitbucket-pipelines.yml`). Check that `PiiThink` is `false` (the default; thinking makes runs 3 to 4 times longer), or choose a faster `PiiModel`. |
 
 ## Security notes
 

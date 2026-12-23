@@ -603,7 +603,7 @@ pipelines:
             - linux
             - pii
           image: python:3.12
-          max-time: 360
+          max-time: 720   # Bitbucket's maximum for a step; large deposits can take many hours
           artifacts:   # the full results contain values from the data: kept 14 days, never committed
             - pii-checker-full/**
           script:
